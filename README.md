@@ -29,4 +29,15 @@ No build step. Open `index.html` in a browser or serve the folder with any stati
 - `membership.html#register` — rider registration form; submitting opens an email to the office with every field filled in.
 - Office bearers, CFI and SDAT officials and coaches live in `TNCA_EXEC`, `CFI_EXEC`, `SDAT_EXEC`, `COACHES`; member associations in `MEMBERS`.
 
-To host the PDFs on this site, drop them into a `docs/` folder and change the `DOCS` links to `docs/<file>.pdf`.
+## Content carried over from the old site (Dec 2026)
+
+- `docs/` — the General Body Meeting 2026 annual report and the 60 Years of TNCA brochure, now hosted here (the Track Asia Cup handbook is not on the old site and stays "on request").
+- `images/people/` — portraits of the TNCA office bearers, CFI and SDAT officials and the SDAT coaches, shown on `about.html` and `development.html`.
+- `images/tac/` — Track Asia Cup 2026 photos (launch, arrivals, opening ceremony, racing, podiums), used on `track-asia-cup.html` and `gallery.html`.
+- `images/highlights/` — championship, award and event photos used for the home-page highlights, completed events, news and gallery.
+- `images/rules/` — discipline photos for the rules cards on `documents.html`.
+- Home: 60th-anniversary film (hosted on Cloudinary by the old site), podium highlights, and the Junior / Collegiate / Adult "Start your cycling journey" cards.
+- About: full About TNCA text, Mission and Vision statements, network statistics.
+- Events: completed events archive (`#completed`) and the note that the 2026 calendar is being finalised.
+
+Photos were resized to at most 1600 px wide; the originals are on the old site.
