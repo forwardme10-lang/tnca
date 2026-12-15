@@ -690,3 +690,4 @@ a.ev-card:hover h3 { color: var(--accent); }
 /* header wordmark: full association name on two lines */
 .brand .wm-full { font-size: 1.12rem; line-height: 1.02; letter-spacing: .03em; white-space: nowrap; }
 @media (max-width: 560px) { .brand .wm-full { font-size: .98rem; } }
+.split-media .cap.cap-top { top: 18px; bottom: auto; }
