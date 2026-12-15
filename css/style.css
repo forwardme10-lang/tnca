@@ -686,4 +686,7 @@ a.ev-card:hover h3 { color: var(--accent); }
 
 /* anchors land below the sticky header */
 [id] { scroll-margin-top: 96px; }
-@media (min-width: 1181px) and (max-width: 1320px) { .brand .wm small { display: none; } }
+
+/* header wordmark: full association name on two lines */
+.brand .wm-full { font-size: 1.12rem; line-height: 1.02; letter-spacing: .03em; white-space: nowrap; }
+@media (max-width: 560px) { .brand .wm-full { font-size: .98rem; } }
