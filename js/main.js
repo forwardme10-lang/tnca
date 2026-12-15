@@ -18,9 +18,36 @@
       if (label) label.textContent = open ? 'Close' : 'Menu';
     };
     toggle.addEventListener('click', () => setOpen(!nav.classList.contains('open')));
-    $$('a', nav).forEach(a => a.addEventListener('click', () => setOpen(false)));
+    $$('a', nav).forEach(a => a.addEventListener('click', () => { setOpen(false); closeSubs(); }));
     addEventListener('keydown', e => { if (e.key === 'Escape' && nav.classList.contains('open')) setOpen(false); });
   }
+
+  // Dropdown menus: the chevron button opens a section's links (hover also opens them on desktop)
+  const subItems = $$('.nav-item.has-sub');
+  const setSub = (item, open) => {
+    item.classList.toggle('open', open);
+    $('.sub-toggle', item).setAttribute('aria-expanded', String(open));
+  };
+  const closeSubs = (except) => subItems.forEach(i => { if (i !== except) setSub(i, false); });
+  subItems.forEach(item => {
+    const btn = $('.sub-toggle', item);
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const open = !item.classList.contains('open');
+      closeSubs(item); setSub(item, open);
+      if (open && matchMedia('(min-width: 1181px)').matches) $('.sub a', item)?.focus({ preventScroll: true });
+    });
+    item.addEventListener('focusout', e => { if (!item.contains(e.relatedTarget) && matchMedia('(min-width: 1181px)').matches) setSub(item, false); });
+    item.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && item.classList.contains('open')) { e.stopPropagation(); setSub(item, false); btn.focus(); }
+    });
+  });
+  document.addEventListener('click', e => { if (!e.target.closest('.nav-item.has-sub, .menu-toggle')) closeSubs(); });
+  // Open the current page's section by default in the mobile menu
+  const activeSub = $('.nav-item.has-sub > .nav-link.active');
+  if (activeSub && toggle) toggle.addEventListener('click', () => {
+    if (matchMedia('(max-width: 1180px)').matches && nav.classList.contains('open')) setSub(activeSub.parentElement, true);
+  });
 
   // Countdown (reads data-date on #countdown)
   const cd = $('#countdown');
