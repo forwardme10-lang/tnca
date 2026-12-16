@@ -1,0 +1,35 @@
+rules_version = '2';
+// Security rules for the Nationals live page.
+// Anyone can read the championship, races and results.
+// Only accounts listed in the `admins` collection (document ID = the user's UID) can change them.
+// Admins are added by the site owner in the Firebase console; nobody can add themselves.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    match /nationals/{eventId} {
+      allow read: if true;
+      allow write: if isAdmin();
+
+      match /races/{raceId} {
+        allow read: if true;
+        allow delete: if isAdmin();
+        allow create, update: if isAdmin()
+          && request.resource.data.discipline is string
+          && request.resource.data.category is string
+          && request.resource.data.status in ['scheduled', 'live', 'provisional', 'official']
+          && request.resource.data.results is list
+          && request.resource.data.results.size() <= 500;
+      }
+    }
+
+    // An admin can check their own admin record (the admin page does this after sign-in).
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+  }
+}

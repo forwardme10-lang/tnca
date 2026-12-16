@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Results admin — Tamil Nadu Cycling Association</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#090f2b">
+<link rel="icon" type="image/png" href="images/logos/tnca-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="adm">
+
+<header class="site-header">
+  <div class="container">
+    <a href="index.html" class="brand" aria-label="Tamil Nadu Cycling Association — home">
+      <img src="images/logos/tnca-logo.png" alt="">
+      <span class="wm wm-full">Tamil Nadu Cycling<br>Association</span>
+    </a>
+    <div class="adm-top">
+      <span class="mono adm-tag">Results admin</span>
+      <a href="nationals.html" target="_blank" rel="noopener" class="adm-link">Live page ↗</a>
+      <span class="mono adm-user" id="adm-user" hidden></span>
+      <button type="button" class="adm-btn ghost light" id="adm-logout" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<div class="nat-demo" id="adm-demo" hidden><div class="container"><span><b>Demo mode.</b> Firebase is not connected yet, so any email and password signs in and changes are saved only in this browser. Open the live page in another tab to watch it update. <button type="button" class="adm-linkbtn" id="adm-reset-demo">Reset sample data</button></span></div></div>
+
+<main class="adm-main">
+  <div class="container">
+
+    <!-- sign in -->
+    <section class="adm-card adm-login" id="adm-login" hidden>
+      <h1>Sign in</h1>
+      <p>For race office and results staff of the Tamil Nadu Cycling Association.</p>
+      <form id="login-form" novalidate>
+        <label for="l-email">Email</label>
+        <input id="l-email" type="email" autocomplete="username" required>
+        <label for="l-pass">Password</label>
+        <input id="l-pass" type="password" autocomplete="current-password" required>
+        <p class="adm-error" id="login-error" role="alert" hidden></p>
+        <button class="btn" type="submit">Sign in</button>
+        <button type="button" class="adm-linkbtn" id="forgot">Forgot password?</button>
+      </form>
+    </section>
+
+    <section class="adm-card" id="adm-denied" hidden>
+      <h1>No admin access</h1>
+      <p>You are signed in as <b id="denied-email"></b>, but this account has not been given admin access. Ask the site owner to add your user ID in Firebase (collection <code>admins</code>):</p>
+      <p><code id="denied-uid"></code></p>
+    </section>
+
+    <div id="adm-app" hidden>
+      <nav class="adm-tabs" role="tablist">
+        <button type="button" role="tab" aria-selected="true" data-tab="races">Races &amp; results</button>
+        <button type="button" role="tab" aria-selected="false" data-tab="event">Event &amp; live stream</button>
+      </nav>
+
+      <!-- RACES -->
+      <section class="adm-panel" data-panel="races">
+        <div class="adm-split">
+          <aside class="adm-list">
+            <div class="adm-list-head"><b>Races</b><button type="button" class="adm-btn small" id="race-new">+ Add race</button></div>
+            <ol id="race-list"></ol>
+          </aside>
+
+          <div class="adm-card adm-editor" id="race-editor">
+            <p class="adm-placeholder" id="race-empty">Choose a race on the left, or add a new one.</p>
+            <form id="race-form" hidden novalidate>
+              <div class="adm-editor-head">
+                <h2 id="race-title">New race</h2>
+                <span class="adm-saved mono" id="race-saved"></span>
+              </div>
+              <div class="adm-grid">
+                <div><label for="r-discipline">Discipline</label><input id="r-discipline" list="dl-discipline" required placeholder="Road race"></div>
+                <div><label for="r-category">Category</label><input id="r-category" list="dl-category" required placeholder="Elite Men"></div>
+                <div><label for="r-date">Date</label><input id="r-date" type="date"></div>
+                <div><label for="r-start">Start time</label><input id="r-start" type="time"></div>
+                <div><label for="r-distance">Distance / format</label><input id="r-distance" placeholder="160 km"></div>
+                <div><label for="r-status">Status</label>
+                  <select id="r-status">
+                    <option value="scheduled">Scheduled</option>
+                    <option value="live">Live now (on course)</option>
+                    <option value="provisional">Provisional results</option>
+                    <option value="official">Official results</option>
+                  </select></div>
+              </div>
+
+              <div class="adm-results-head">
+                <h3>Results <span class="mono" id="row-count"></span></h3>
+                <div class="adm-actions">
+                  <button type="button" class="adm-btn small ghost" id="row-add">+ Row</button>
+                  <button type="button" class="adm-btn small ghost" id="row-paste">Paste from spreadsheet</button>
+                  <button type="button" class="adm-btn small ghost" id="row-rank">Rank by time</button>
+                  <button type="button" class="adm-btn small ghost danger" id="row-clear">Clear</button>
+                </div>
+              </div>
+              <div class="adm-paste" id="paste-box" hidden>
+                <label for="paste-text">Paste rows copied from Excel, Google Sheets or the timing software. Column order: <b>Pos, Bib, Name, State/team, Time</b>, optional <b>Gap, Points</b>. Write DNF, DNS or DSQ in the Pos column for non-finishers. A header row is skipped.</label>
+                <textarea id="paste-text" rows="7" placeholder="1	112	Rider name	Tamil Nadu	27:41.20&#10;2	105	Rider name	Karnataka	27:58.04&#10;DNF	133	Rider name	Kerala"></textarea>
+                <div class="adm-actions"><button type="button" class="adm-btn small" id="paste-apply">Add these rows</button><label class="adm-inline"><input type="checkbox" id="paste-replace" checked> Replace existing rows</label><button type="button" class="adm-linkbtn" id="paste-cancel">Cancel</button></div>
+              </div>
+              <div class="adm-table-wrap">
+                <table class="adm-table">
+                  <thead><tr><th>Pos</th><th>Bib</th><th>Rider</th><th>State / team</th><th>Time</th><th>Gap <small>(auto)</small></th><th>Pts</th><th>Out</th><th></th></tr></thead>
+                  <tbody id="rows"></tbody>
+                </table>
+              </div>
+              <p class="adm-hint">Gaps are worked out from the winner's time when left blank. Leave Pos empty for riders still on course.</p>
+
+              <label for="r-notes">Notes shown under the results (optional)</label>
+              <input id="r-notes" placeholder="e.g. Results subject to anti-doping control">
+
+              <p class="adm-error" id="race-error" role="alert" hidden></p>
+              <div class="adm-savebar">
+                <button type="submit" class="btn">Save race</button>
+                <button type="button" class="adm-btn ghost" id="save-prov">Save as provisional</button>
+                <button type="button" class="adm-btn ghost" id="save-off">Save as official</button>
+                <span class="adm-dirty mono" id="race-dirty" hidden>Unsaved changes</span>
+                <button type="button" class="adm-btn ghost danger push" id="race-delete">Delete race</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- EVENT -->
+      <section class="adm-panel" data-panel="event" hidden>
+        <form class="adm-card" id="event-form" novalidate>
+          <div class="adm-editor-head"><h2>Championship details</h2><span class="adm-saved mono" id="event-saved"></span></div>
+          <div class="adm-grid">
+            <div class="wide"><label for="e-name">Name</label><input id="e-name" required placeholder="National Road Cycling Championship 2027"></div>
+            <div class="wide"><label for="e-edition">Subtitle</label><input id="e-edition" placeholder="Organised by TNCA under the Cycling Federation of India"></div>
+            <div><label for="e-start">First day</label><input id="e-start" type="date"></div>
+            <div><label for="e-end">Last day</label><input id="e-end" type="date"></div>
+            <div><label for="e-venue">Venue</label><input id="e-venue" placeholder="Course / venue name"></div>
+            <div><label for="e-city">City</label><input id="e-city" placeholder="City, Tamil Nadu"></div>
+            <div><label for="e-host">Organiser</label><input id="e-host" placeholder="Tamil Nadu Cycling Association"></div>
+            <div><label for="e-contacts">Race office contact</label><input id="e-contacts" placeholder="email · phone"></div>
+            <div class="wide"><label for="e-notice">Notice banner (optional, shown at the top of the live page)</label><input id="e-notice" placeholder="e.g. Elite Men road race start delayed to 07:30 due to rain"></div>
+          </div>
+
+          <h2 class="adm-sub">Live stream</h2>
+          <div class="adm-grid">
+            <div><label for="s-mode">Stream status</label>
+              <select id="s-mode">
+                <option value="off">Off (no stream)</option>
+                <option value="upcoming">Coming soon (shows a waiting screen)</option>
+                <option value="live">Live (plays the stream)</option>
+                <option value="ended">Ended</option>
+                <option value="replay">Replay (plays the recording)</option>
+              </select></div>
+            <div><label for="s-title">Stream caption</label><input id="s-title" placeholder="Live: Elite Men road race"></div>
+            <div class="wide"><label for="s-url">Stream link or embed code</label>
+              <textarea id="s-url" rows="3" placeholder="Paste a link (YouTube, Facebook, Vimeo, a .m3u8 or .mp4 address, or any player link) or your provider's &lt;iframe&gt; embed code"></textarea>
+              <p class="adm-hint" id="s-check"></p></div>
+          </div>
+          <div class="adm-preview" id="s-preview-wrap" hidden><div class="nat-player-wrap"><div class="nat-player" id="s-preview"></div></div></div>
+          <p class="adm-error" id="event-error" role="alert" hidden></p>
+          <div class="adm-savebar">
+            <button type="submit" class="btn">Save</button>
+            <button type="button" class="adm-btn ghost" id="s-test">Preview stream</button>
+            <span class="adm-dirty mono" id="event-dirty" hidden>Unsaved changes</span>
+          </div>
+        </form>
+      </section>
+    </div>
+
+    <p class="adm-loading mono" id="adm-loading">Loading…</p>
+  </div>
+</main>
+
+<datalist id="dl-discipline"><option>Road race</option><option>Individual time trial</option><option>Team time trial</option><option>Criterium</option><option>Mixed team relay</option><option>Hill climb</option></datalist>
+<datalist id="dl-category"><option>Elite Men</option><option>Elite Women</option><option>Under-23 Men</option><option>Under-23 Women</option><option>Junior Men</option><option>Junior Women</option><option>Youth Boys</option><option>Youth Girls</option><option>Sub-junior Boys</option><option>Sub-junior Girls</option><option>Masters 30+</option><option>Masters 40+</option><option>Para cycling</option></datalist>
+<datalist id="dl-team"><option>Tamil Nadu</option><option>Andhra Pradesh</option><option>Arunachal Pradesh</option><option>Assam</option><option>Bihar</option><option>Chandigarh</option><option>Chhattisgarh</option><option>Delhi</option><option>Goa</option><option>Gujarat</option><option>Haryana</option><option>Himachal Pradesh</option><option>Jammu &amp; Kashmir</option><option>Jharkhand</option><option>Karnataka</option><option>Kerala</option><option>Madhya Pradesh</option><option>Maharashtra</option><option>Manipur</option><option>Meghalaya</option><option>Mizoram</option><option>Nagaland</option><option>Odisha</option><option>Puducherry</option><option>Punjab</option><option>Rajasthan</option><option>Sikkim</option><option>Telangana</option><option>Tripura</option><option>Uttar Pradesh</option><option>Uttarakhand</option><option>West Bengal</option><option>Services</option><option>Railways</option><option>SAI</option></datalist>
+
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>

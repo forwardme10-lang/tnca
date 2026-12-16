@@ -1,0 +1,208 @@
+// Public Nationals page: live stream, schedule, live results, medal tally.
+// Everything re-renders whenever the admin saves (Firestore real-time listeners).
+import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js';
+import { resolveStream, mountPlayer } from './stream.js';
+
+const $ = s => document.querySelector(s);
+const raceKey = r => `${r.discipline} · ${r.category}`;
+const statusChip = s => `<span class="nat-status s-${esc(s)}">${s === 'live' ? '<i class="dot"></i>' : ''}${esc(STATUSES[s] || 'Scheduled')}</span>`;
+const hasResults = r => (r.results || []).length > 0;
+
+let data = { event: null, races: [] };
+let streamKey = '', unmountPlayer = () => {};
+let countdownTimer;
+
+if (MODE === 'demo') $('#nat-demo').hidden = false;
+
+/* ---------- header ---------- */
+function renderHead(ev, races) {
+  $('#nat-name').textContent = ev.name || 'National Road Cycling Championship';
+  document.title = `${ev.name || 'Road Nationals'} · Live — Tamil Nadu Cycling Association`;
+  $('#nat-edition').textContent = ev.edition || '';
+  $('#nat-edition').hidden = !ev.edition;
+  const dates = ev.startDate ? (ev.endDate && ev.endDate !== ev.startDate
+    ? `${fmtDate(ev.startDate, { day: 'numeric', month: 'short' })} – ${fmtDate(ev.endDate, { day: 'numeric', month: 'short', year: 'numeric' })}`
+    : fmtDate(ev.startDate, { day: 'numeric', month: 'long', year: 'numeric' })) : 'Dates to be announced';
+  const facts = [dates, [ev.venue, ev.city].filter(Boolean).join(', '), `${races.length} races`].filter(Boolean);
+  $('#nat-facts').innerHTML = facts.map(f => `<li>${esc(f)}</li>`).join('');
+
+  const today = new Date().toISOString().slice(0, 10);
+  const live = races.some(r => r.status === 'live') || ev.stream?.mode === 'live';
+  const ended = ev.endDate && today > ev.endDate && !live;
+  const st = $('#nat-state');
+  st.hidden = false;
+  st.className = 'nat-state mono ' + (live ? 'is-live' : ended ? 'is-ended' : 'is-soon');
+  st.innerHTML = live ? '<i class="dot"></i>Live now' : ended ? 'Championship concluded' : 'Upcoming';
+
+  // countdown to the first start
+  clearInterval(countdownTimer);
+  const first = races.find(r => r.date && r.start) || null;
+  const startIso = first ? `${first.date}T${first.start}:00+05:30` : ev.startDate ? `${ev.startDate}T06:00:00+05:30` : '';
+  const target = startIso ? new Date(startIso).getTime() : NaN;
+  const cd = $('#nat-countdown');
+  cd.hidden = live || ended || !(target > Date.now());
+  if (!cd.hidden) {
+    const pad = n => String(n).padStart(2, '0');
+    const tick = () => {
+      const s = Math.max(0, Math.floor((target - Date.now()) / 1000));
+      const v = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
+      for (const k in v) cd.querySelector(`[data-u="${k}"]`).textContent = pad(v[k]);
+      if (s === 0) { clearInterval(countdownTimer); cd.hidden = true; }
+    };
+    tick(); countdownTimer = setInterval(tick, 1000);
+  }
+
+  const n = $('#nat-notice');
+  n.hidden = !ev.notice;
+  $('#nat-notice-text').textContent = ev.notice || '';
+
+  $('#nat-venue').textContent = ev.venue || 'To be announced';
+  $('#nat-venue-sub').textContent = [ev.city, dates].filter(Boolean).join(' · ');
+  $('#nat-host').textContent = ev.host || 'Tamil Nadu Cycling Association';
+  $('#nat-contacts').textContent = ev.contacts || 'cycling.tamilnadustate@gmail.com · +91 75501 48588';
+}
+
+/* ---------- stream ---------- */
+function renderStream(ev) {
+  const s = ev.stream || {};
+  const mode = s.mode || 'off';
+  $('#nat-stream-title').textContent = s.title || 'Every race streamed live from the course.';
+  const resolved = (mode === 'live' || mode === 'replay') && s.url ? resolveStream(s.url) : null;
+  const key = resolved && !resolved.error ? resolved.src : '';
+  const empty = $('#nat-player-empty');
+  if (key !== streamKey) {
+    unmountPlayer();
+    unmountPlayer = key ? mountPlayer($('#nat-player'), resolved, s.title || 'Live stream') : () => {};
+    streamKey = key;
+  }
+  empty.hidden = !!key;
+  $('#nat-player').hidden = !key;
+  const msg = {
+    off: ['The live stream is not running.', 'Follow live results below.'],
+    upcoming: ['The live stream will start with the first race.', 'This page updates by itself. No need to refresh.'],
+    ended: ['The live stream has ended.', 'Full results are below.'],
+    live: ['The live stream is starting…', 'This page updates by itself.'],
+    replay: ['The replay is not available yet.', '']
+  }[mode] || ['', ''];
+  $('#nat-player-msg').textContent = msg[0];
+  $('#nat-player-sub').textContent = msg[1];
+}
+
+/* ---------- side panel ---------- */
+function renderSide(races) {
+  const now = races.filter(r => r.status === 'live');
+  $('#nat-now').innerHTML = now.length
+    ? now.map(r => `<li><a href="#race-${esc(r.id)}"><b>${esc(raceKey(r))}</b><span class="mono">${esc(r.distance || '')}${r.start ? ' · started ' + esc(r.start) : ''}</span></a></li>`).join('')
+    : `<li class="none">No race on course right now.${nextRaceLine(races)}</li>`;
+
+  const done = races.filter(r => (r.status === 'official' || r.status === 'provisional') && hasResults(r));
+  const latest = done.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0))[0];
+  if (!latest) { $('#nat-latest').innerHTML = '<p class="none">No results yet.</p>'; return; }
+  const top = sortResults(latest.results).filter(r => !r.status).slice(0, 3);
+  $('#nat-latest').innerHTML = `<a class="nat-latest" href="#race-${esc(latest.id)}"><b>${esc(raceKey(latest))}</b>${statusChip(latest.status)}
+    <ol>${top.map(r => `<li><span class="pos p${r.rank}">${r.rank}</span><span>${esc(r.name)}<small>${esc(r.team || '')}</small></span><span class="mono">${esc(r.rank === 1 ? r.time : r.gap || r.time)}</span></li>`).join('')}</ol></a>`;
+}
+function nextRaceLine(races) {
+  const next = races.find(r => r.status === 'scheduled');
+  return next ? `<span class="mono">Next: ${esc(raceKey(next))} · ${esc(fmtDate(next.date))} ${esc(next.start || '')}</span>` : '';
+}
+
+/* ---------- schedule ---------- */
+function renderSchedule(races) {
+  if (!races.length) { $('#nat-schedule').innerHTML = '<p class="nat-empty">The race programme will be published soon.</p>'; return; }
+  const days = new Map();
+  races.forEach(r => { const k = r.date || ''; if (!days.has(k)) days.set(k, []); days.get(k).push(r); });
+  let i = 0;
+  $('#nat-schedule').innerHTML = [...days].map(([date, list]) => `
+    <div class="nat-day">
+      <div class="nat-day-head"><b>Day ${++i}</b><span class="mono">${esc(date ? fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Date to be confirmed')}</span></div>
+      <ol class="nat-sched">${list.map(r => `
+        <li class="${r.status === 'live' ? 'is-live' : ''}">
+          <span class="t">${esc(r.start || '—')}</span>
+          <div><h3>${esc(r.discipline)} <em>${esc(r.category)}</em></h3><p class="mono">${esc(r.distance || '')}</p></div>
+          ${statusChip(r.status)}
+          ${hasResults(r) ? `<a class="textlink" href="#race-${esc(r.id)}">Results <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>` : '<span></span>'}
+        </li>`).join('')}</ol>
+    </div>`).join('');
+}
+
+/* ---------- results ---------- */
+function fillSelect(sel, values) {
+  const cur = sel.value;
+  sel.length = 1;
+  values.forEach(v => sel.add(new Option(v, v)));
+  sel.value = values.includes(cur) ? cur : '';
+}
+function renderResults(races) {
+  fillSelect($('#f-discipline'), [...new Set(races.map(r => r.discipline).filter(Boolean))]);
+  fillSelect($('#f-category'), [...new Set(races.map(r => r.category).filter(Boolean))]);
+  const fd = $('#f-discipline').value, fc = $('#f-category').value, onlyDone = $('#f-done').checked;
+  const list = races
+    .filter(r => (!fd || r.discipline === fd) && (!fc || r.category === fc) && (!onlyDone || hasResults(r) || r.status === 'live'))
+    .sort((a, b) => ({ live: 0, provisional: 1, official: 2, scheduled: 3 }[a.status] ?? 4) - ({ live: 0, provisional: 1, official: 2, scheduled: 3 }[b.status] ?? 4) || (b.date || '').localeCompare(a.date || '') || (b.start || '').localeCompare(a.start || ''));
+  if (!list.length) {
+    $('#nat-results').innerHTML = `<p class="nat-empty">${races.some(hasResults) ? 'No races match these filters.' : 'Results will appear here as soon as the first race finishes.'}</p>`;
+    return;
+  }
+  $('#nat-results').innerHTML = list.map(r => {
+    const rows = sortResults(r.results);
+    const showPts = rows.some(x => x.points);
+    const body = rows.length ? `
+      <div class="nat-table-wrap"><table class="nat-table">
+        <thead><tr><th>Pos</th><th>Bib</th><th>Rider</th><th>State / team</th><th class="num">Time</th><th class="num">Gap</th>${showPts ? '<th class="num">Pts</th>' : ''}</tr></thead>
+        <tbody>${rows.map(x => `<tr class="${x.status ? 'is-out' : x.rank <= 3 ? 'p' + x.rank : ''}">
+          <td>${x.status ? `<span class="out">${esc(x.status)}</span>` : `<span class="pos p${x.rank}">${x.rank}</span>`}</td>
+          <td class="mono">${esc(x.bib || '')}</td>
+          <td class="rider">${esc(x.name)}</td>
+          <td>${esc(x.team || '')}</td>
+          <td class="num mono">${esc(x.time || '')}</td>
+          <td class="num mono">${esc(x.status ? '' : x.gap || '')}</td>
+          ${showPts ? `<td class="num mono">${esc(x.points || '')}</td>` : ''}</tr>`).join('')}</tbody>
+      </table></div>` : `<p class="nat-empty small">${r.status === 'live' ? 'Race in progress. Results will be posted at the finish.' : 'No results yet.'}</p>`;
+    return `<article class="nat-race" id="race-${esc(r.id)}">
+      <header><div><span class="mono">${esc(fmtDate(r.date))}${r.start ? ' · ' + esc(r.start) : ''}${r.distance ? ' · ' + esc(r.distance) : ''}</span><h3>${esc(r.discipline)} <em>${esc(r.category)}</em></h3></div>
+      <div class="nat-race-meta">${statusChip(r.status)}${r.updatedAt && hasResults(r) ? `<span class="mono">Updated ${esc(fmtUpdated(r.updatedAt))}</span>` : ''}</div></header>
+      ${body}${r.notes ? `<p class="nat-notes">${esc(r.notes)}</p>` : ''}</article>`;
+  }).join('');
+}
+
+/* ---------- medal tally ---------- */
+function renderTally(races) {
+  const t = medalTally(races);
+  if (!t.length) { $('#nat-tally').innerHTML = '<p class="nat-empty">The medal tally starts with the first official result.</p>'; return; }
+  $('#nat-tally').innerHTML = `<div class="nat-table-wrap"><table class="nat-table nat-tally">
+    <thead><tr><th>#</th><th>State / team</th><th class="num"><span class="medal gold">Gold</span></th><th class="num"><span class="medal silver">Silver</span></th><th class="num"><span class="medal bronze">Bronze</span></th><th class="num">Total</th></tr></thead>
+    <tbody>${t.map((x, i) => `<tr class="${x.team === 'Tamil Nadu' ? 'is-home' : ''}"><td class="mono">${i + 1}</td><td class="rider">${esc(x.team)}</td><td class="num">${x.g}</td><td class="num">${x.s}</td><td class="num">${x.b}</td><td class="num"><b>${x.total}</b></td></tr>`).join('')}</tbody>
+  </table></div>`;
+}
+
+/* ---------- wiring ---------- */
+function render() {
+  const ev = data.event || {};
+  renderHead(ev, data.races);
+  renderStream(ev);
+  renderSide(data.races);
+  renderSchedule(data.races);
+  renderResults(data.races);
+  renderTally(data.races);
+}
+['#f-discipline', '#f-category', '#f-done'].forEach(s => $(s).addEventListener('change', () => renderResults(data.races)));
+
+let first = true;
+store.subscribe(d => {
+  data = d;
+  $('#nat-loading').hidden = true;
+  $('#nat-error').hidden = true;
+  render();
+  const sync = $('#nat-sync');
+  sync.classList.add('ok');
+  sync.querySelector('span').textContent = MODE === 'demo'
+    ? 'Preview mode · sample data'
+    : `Live updates on · last change ${new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
+  if (first && location.hash.startsWith('#race-')) document.querySelector(location.hash)?.scrollIntoView();
+  first = false;
+}, err => {
+  console.error(err);
+  $('#nat-loading').hidden = true;
+  $('#nat-error').hidden = false;
+});
