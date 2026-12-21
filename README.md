@@ -79,3 +79,9 @@ Change `EVENT_ID` in `js/firebase-config.js` (for example `road-2027`) and enter
 ### Rebuilding the Firebase bundle
 
 `js/vendor/firebase.js` is Firebase JS SDK 10.14.1 bundled with esbuild from `tools/firebase-entry.js`; the command is at the top of that file. hls.js 1.7.5 (`js/vendor/hls.min.js`) is loaded only when an `.m3u8` stream is used.
+
+### 31st National Road Cycling Championship 2026 (Coimbatore, 26–30 Dec)
+
+- `js/nationals-guide.js` holds the championship details and the 27-race programme from the Technical Guide (version 1). Until the admin saves its own event and races, the live page shows these, and demo mode uses them (no sample riders any more).
+- In the admin, **Load the Technical Guide programme** (shown while there are no races) adds the 27 races in one go; add the start times after. The Event form starts from the guide's details when nothing is saved yet.
+- `nationals.html` sections 05–09 are static text from the guide: key dates and venue, categories and entries, the road race circuit (`images/nationals/route-circuit.jpg`), rules at a glance, key contacts and the organising committee. Edit them in the HTML when a new version of the guide comes out.

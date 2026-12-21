@@ -2,6 +2,7 @@
 // Everything re-renders whenever the admin saves (Firestore real-time listeners).
 import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js';
 import { resolveStream, mountPlayer } from './stream.js';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -118,7 +119,7 @@ function renderSchedule(races) {
       <div class="nat-day-head"><b>Day ${++i}</b><span class="mono">${esc(date ? fmtDate(date, { weekday: 'long', day: 'numeric', month: 'long' }) : 'Date to be confirmed')}</span></div>
       <ol class="nat-sched">${list.map(r => `
         <li class="${r.status === 'live' ? 'is-live' : ''}">
-          <span class="t">${esc(r.start || '—')}</span>
+          <span class="t${r.start ? '' : ' tba'}">${esc(r.start || 'TBA')}</span>
           <div><h3>${esc(r.discipline)} <em>${esc(r.category)}</em></h3><p class="mono">${esc(r.distance || '')}</p></div>
           ${statusChip(r.status)}
           ${hasResults(r) ? `<a class="textlink" href="#race-${esc(r.id)}">Results <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>` : '<span></span>'}
@@ -177,16 +178,19 @@ function renderTally(races) {
 }
 
 /* ---------- wiring ---------- */
+// Until the results desk saves its own event and races, show the Technical Guide's programme.
+const eventOf = () => data.event || GUIDE_EVENT;
+const racesOf = () => (data.races.length ? data.races : GUIDE_RACES);
 function render() {
-  const ev = data.event || {};
-  renderHead(ev, data.races);
+  const ev = eventOf(), races = racesOf();
+  renderHead(ev, races);
   renderStream(ev);
-  renderSide(data.races);
-  renderSchedule(data.races);
-  renderResults(data.races);
-  renderTally(data.races);
+  renderSide(races);
+  renderSchedule(races);
+  renderResults(races);
+  renderTally(races);
 }
-['#f-discipline', '#f-category', '#f-done'].forEach(s => $(s).addEventListener('change', () => renderResults(data.races)));
+['#f-discipline', '#f-category', '#f-done'].forEach(s => $(s).addEventListener('change', () => renderResults(racesOf())));
 
 let first = true;
 store.subscribe(d => {
@@ -197,7 +201,7 @@ store.subscribe(d => {
   const sync = $('#nat-sync');
   sync.classList.add('ok');
   sync.querySelector('span').textContent = MODE === 'demo'
-    ? 'Preview mode · sample data'
+    ? 'Programme from the Technical Guide · live results not connected yet'
     : `Live updates on · last change ${new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
   if (first && location.hash.startsWith('#race-')) document.querySelector(location.hash)?.scrollIntoView();
   first = false;
