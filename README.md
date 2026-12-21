@@ -46,44 +46,15 @@ The main menu is identical on every page: About ▾, Events ▾, Results, Riders
 
 Photos were resized to at most 1600 px wide; the originals are on the old site.
 
-## Nationals live page and results admin
+## Nationals live page (results from Veloxo)
 
-- `nationals.html` — public page for the current national championship: event header and countdown, live video stream, "racing now / latest results" panel, schedule by day, results for every race with filters, medal tally by state (official results only) and event information. It updates live, without reloading, whenever results are saved.
-- `admin.html` — results admin (not linked from the menu, hidden from search engines). Sign in, then:
-  - **Races & results** — add a race (discipline, category, date, start time, distance), type results or paste them from Excel / Google Sheets (columns: Pos, Bib, Name, State/Team, Time; `DNF`, `DNS`, `DSQ` in the Pos column), sort by time, then save as *Live*, *Provisional* or *Official*. Only official results count in the medal tally.
-  - **Event & live stream** — championship name, dates, venue, host, contacts, a notice banner, and the stream: mode (*Off / Coming soon / Live / Ended / Replay*) and a link. YouTube (watch, youtu.be, /live/, channel), Facebook, Vimeo, an HLS `.m3u8` or MP4 link, or any `<iframe>` embed code from another provider is accepted.
-- Files: `js/nationals.js` (public page), `js/admin.js` (admin), `js/nationals-store.js` (data layer), `js/stream.js` (stream links), `js/firebase-config.js` (settings), `js/nationals-demo.js` (sample data), `js/vendor/` (Firebase SDK bundle and hls.js), `firestore.rules`.
+- `nationals.html` — public page for the current national championship: event header and countdown, live video stream, "racing now / latest results" panel, schedule by day, results for every race with filters, medal tally by state (official results only) and event information. It updates by itself, without reloading.
+- **Where the data comes from:** the results desk enters races and results in the **Veloxo console** (console.veloxo.in → the championship → **Live page**): races (discipline, category, distance, day, start time), results typed or pasted from a sheet (Pos, Bib, Name, State / Team, Time; `DNF`, `DNS`, `DSQ`, `OTL`, `LAP`), status *Live*, *Provisional* or *Official*, the stream (*Off / Coming soon / Live / Ended / Replay* and a link), a notice, contacts and the home state. **Show on the club site** must be on, or the page shows only the Technical Guide programme.
+- The page asks Veloxo for a small change marker every 15 seconds (every 60 while the tab is hidden) and loads the full page only when something changed. If Veloxo can't be reached it keeps what it showed, says so, and keeps trying.
+- The championship name, dates and venue in the header come from the Technical Guide (`js/nationals-guide.js`); Veloxo adds races, results, stream, notice, contacts and the home state. Until races are added in Veloxo the guide's programme is shown.
+- `admin.html` — now only points the results desk to the Veloxo console.
+- Files: `js/nationals.js` (page), `js/nationals-store.js` (reads Veloxo: `club_live` and `club_live_stamp`), `js/veloxo-config.js` (Veloxo address, public key, club `tnca`, event code), `js/stream.js` (stream links), `js/nationals-guide.js` (Technical Guide programme), `js/vendor/hls.min.js`.
 
-### Demo mode
+### Settings
 
-Until a Firebase config is pasted into `js/firebase-config.js`, both pages run in **demo mode**: the public page shows sample data with a "Preview with sample data" banner, and the admin accepts any email and password and saves only in that browser. Useful for trying it out; nothing is shared with visitors.
-
-### Going live with Firebase (one-time setup, free Spark plan is enough)
-
-1. Go to <https://console.firebase.google.com>, **Add project** (Google Analytics not needed).
-2. **Project settings → Your apps → Web (`</>`)**, register an app (no hosting), and copy the `firebaseConfig` values into `js/firebase-config.js`. These values are public by design; security comes from the rules in step 5.
-3. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable.** Under **Settings → Authorized domains** add `forwardme10-lang.github.io` (and the final domain when it moves).
-4. **Build → Firestore Database → Create database**, production mode, location `asia-south1` (Mumbai).
-5. **Firestore → Rules**: replace the contents with `firestore.rules` from this repository and **Publish**. (Or with the CLI: `firebase deploy --only firestore:rules`.) The rules let anyone read the results and only admins write them.
-6. Create the admins: **Authentication → Users → Add user** (email and password) for each person who will enter results. Copy the user's **User UID**, then in **Firestore → Start collection** `admins`, with the document ID set to that UID (any field, e.g. `name: "Results desk"`). To remove someone's access, delete their `admins` document. Signing in without an `admins` document shows "No admin access" with the UID to add.
-7. Open `admin.html`, sign in, fill in **Event & live stream**, and add the races.
-
-### Each new championship
-
-Change `EVENT_ID` in `js/firebase-config.js` (for example `road-2027`) and enter the new event in the admin. The previous championship stays in Firestore untouched. Update the "Road Nationals · Live" label in the Events menu if the discipline changes.
-
-### Testing locally with the Firebase emulator
-
-`firebase emulators:start --project demo-tnca` (uses `firebase.json`), serve the folder on `localhost`, and open `nationals.html?emulator=1` / `admin.html?emulator=1`. Create users in the Auth emulator and an `admins/{uid}` document as above.
-
-### Rebuilding the Firebase bundle
-
-`js/vendor/firebase.js` is Firebase JS SDK 10.14.1 bundled with esbuild from `tools/firebase-entry.js`; the command is at the top of that file. hls.js 1.7.5 (`js/vendor/hls.min.js`) is loaded only when an `.m3u8` stream is used.
-
-### 31st National Road Cycling Championship 2026 (Coimbatore, 26–30 Dec)
-
-- `js/nationals-guide.js` holds the championship details and the 27-race programme from the Technical Guide (version 1). Until the admin saves its own event and races, the live page shows these, and demo mode uses them (no sample riders any more).
-- In the admin, **Load the Technical Guide programme** (shown while there are no races) adds the 27 races in one go; add the start times after. The Event form starts from the guide's details when nothing is saved yet.
-- `nationals.html` sections 05–09 are static text from the guide: key dates and venue, categories and entries, the road race circuit (`images/nationals/route-circuit.jpg`), rules at a glance, key contacts and the organising committee. Edit them in the HTML when a new version of the guide comes out.
-
-**Cache:** GitHub Pages lets browsers keep files for 10 minutes. The Nationals scripts are loaded with `?v=<number>` (in `nationals.html`, `admin.html` and every `import` between the `js/nationals*.js`, `admin.js`, `stream.js` and `firebase-config.js` files). When you change any of them, raise the number everywhere at once (search for `?v=`), so visitors never get a mix of old and new files.
+`js/veloxo-config.js` needs Veloxo's **publishable** Supabase key (Vercel → the Veloxo web project → Environment variables → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). It is public by design: the database only lets it read live pages that are switched on. Never put the service key there. For the next championship, change `EVENT_CODE` to that event's share code. Without a key the page shows the Technical Guide programme with a "live results not connected yet" note.

@@ -1,11 +1,9 @@
-// Data layer for the Nationals live page and admin.
-// Two back ends with one interface: Firebase (live, shared) and a browser-only demo.
-import { firebaseConfig, EVENT_ID } from './firebase-config.js?v=2026122103';
-import { DEMO_EVENT, DEMO_RACES } from './nationals-demo.js?v=2026122103';
+// Data layer for the Nationals live page: reads the championship from Veloxo.
+// The results desk works in the Veloxo console (event → Live page): races, results, status, stream, notice.
+// Visitors' browsers ask Veloxo for a small change marker every few seconds and fetch the page only when it changed.
+import { VELOXO } from './veloxo-config.js?v=2026122104';
 
-const isLocalHost = ['localhost', '127.0.0.1'].includes(location.hostname);
-const useEmulator = isLocalHost && new URLSearchParams(location.search).has('emulator');
-export const MODE = useEmulator || firebaseConfig.apiKey ? 'firebase' : 'demo';
+export const MODE = VELOXO.SUPABASE_KEY ? 'live' : 'offline';
 
 export const STATUSES = {
   scheduled: 'Scheduled',
@@ -15,93 +13,99 @@ export const STATUSES = {
 };
 export const RIDER_STATUSES = ['DNF', 'DNS', 'DSQ', 'OTL', 'LAP'];
 
-const byOrder = (a, b) =>
-  (a.date || '').localeCompare(b.date || '') ||
-  (a.start || '').localeCompare(b.start || '') ||
-  (a.order || 0) - (b.order || 0);
+async function rpc(fn, args) {
+  const res = await fetch(`${VELOXO.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: { apikey: VELOXO.SUPABASE_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(args)
+  });
+  if (!res.ok) throw new Error(`Veloxo ${fn}: ${res.status}`);
+  return res.json();
+}
 
-/* ---------------- Firebase back end ---------------- */
-async function firebaseStore() {
-  const fb = await import('./vendor/firebase.js');
-  const cfg = useEmulator ? { apiKey: 'demo-key', authDomain: 'localhost', projectId: 'demo-tnca' } : firebaseConfig;
-  const app = fb.initializeApp(cfg);
-  const auth = fb.getAuth(app);
-  const db = fb.getFirestore(app);
-  if (useEmulator) {
-    fb.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true });
-    fb.connectFirestoreEmulator(db, '127.0.0.1', 8080);
-  }
-  const eventRef = fb.doc(db, 'nationals', EVENT_ID);
-  const racesRef = fb.collection(db, 'nationals', EVENT_ID, 'races');
+const hhmm = t => (t ? String(t).slice(0, 5) : '');
+const secondsOf = iso => (iso ? { seconds: Math.floor(new Date(iso).getTime() / 1000) } : null);
 
+// Veloxo's club_live() answer → the shape the page draws (the same shape the old Firebase page used).
+export function fromVeloxo(p) {
+  const event = {
+    name: p.title,
+    startDate: p.first_day || '',
+    endDate: p.last_day || '',
+    venue: p.start_location || '',
+    notice: p.notice || '',
+    contacts: p.contacts || '',
+    homeTeam: p.home_team || '',
+    stream: { mode: p.stream?.mode || 'off', url: p.stream?.url || '', title: p.stream?.title || '' }
+  };
+  const races = (p.races || []).map((r, i) => ({
+    id: r.id,
+    discipline: r.discipline,
+    category: r.category,
+    distance: r.distance || '',
+    date: r.race_date || '',
+    start: hhmm(r.start_time),
+    order: i,
+    status: r.status,
+    notes: r.notes || '',
+    updatedAt: secondsOf(r.results_at),
+    results: (r.results || []).map(x => ({
+      rank: x.status ? 0 : Number(x.pos) || 0,
+      status: x.status || '',
+      bib: x.bib || '',
+      name: x.name,
+      team: x.team || '',
+      time: x.time || '',
+      gap: x.gap || '',
+      points: x.points || ''
+    }))
+  }));
+  return { event, races };
+}
+
+function veloxoStore() {
+  const args = { p_slug: VELOXO.CLUB, p_code: VELOXO.EVENT_CODE };
   return {
+    // cb({ event, races }) on the first load and after every change; event is null while the page isn't
+    // switched on in Veloxo. onError(err) when Veloxo can't be reached (it keeps trying).
     subscribe(cb, onError) {
-      let event = null, races = [], gotEvent = false, gotRaces = false;
-      const emit = () => { if (gotEvent && gotRaces) cb({ event, races: [...races].sort(byOrder) }); };
-      const u1 = fb.onSnapshot(eventRef, s => { event = s.exists() ? s.data() : null; gotEvent = true; emit(); }, onError);
-      const u2 = fb.onSnapshot(racesRef, s => { races = s.docs.map(d => ({ id: d.id, ...d.data() })); gotRaces = true; emit(); }, onError);
-      return () => { u1(); u2(); };
-    },
-    onAuth(cb) {
-      return fb.onAuthStateChanged(auth, async user => {
-        if (!user) return cb(null);
-        let admin = false;
-        try { admin = (await fb.getDoc(fb.doc(db, 'admins', user.uid))).exists(); } catch { admin = false; }
-        cb({ email: user.email, uid: user.uid, admin });
-      });
-    },
-    login: (email, password) => fb.signInWithEmailAndPassword(auth, email, password),
-    logout: () => fb.signOut(auth),
-    resetPassword: email => fb.sendPasswordResetEmail(auth, email),
-    saveEvent: data => fb.setDoc(eventRef, { ...data, updatedAt: fb.serverTimestamp() }, { merge: true }),
-    async saveRace(id, data) {
-      const body = { ...data, updatedAt: fb.serverTimestamp() };
-      if (id) { await fb.setDoc(fb.doc(racesRef, id), body, { merge: true }); return id; }
-      return (await fb.addDoc(racesRef, body)).id;
-    },
-    deleteRace: id => fb.deleteDoc(fb.doc(racesRef, id))
+      let stamp = null, timer = null, stopped = false, failing = false;
+      const load = async () => {
+        const p = await rpc('club_live', args);
+        stamp = p?.found ? p.stamp : '';
+        cb(p?.found ? fromVeloxo(p) : { event: null, races: [] });
+      };
+      const check = async () => {
+        if (stopped) return;
+        try {
+          if (stamp === null) await load();
+          else {
+            const s = await rpc('club_live_stamp', args);
+            if ((s || '') !== stamp) await load();
+          }
+          failing = false;
+        } catch (err) {
+          if (!failing) onError?.(err);
+          failing = true;
+        }
+        if (!stopped) timer = setTimeout(check, (document.hidden ? 60 : VELOXO.POLL_SECONDS) * 1000);
+      };
+      // check straight away when the visitor comes back to the tab
+      const onVisible = () => { if (!document.hidden && !stopped) { clearTimeout(timer); check(); } };
+      document.addEventListener('visibilitychange', onVisible);
+      check();
+      return () => { stopped = true; clearTimeout(timer); document.removeEventListener('visibilitychange', onVisible); };
+    }
   };
 }
 
-/* ---------------- Demo back end (this browser only) ---------------- */
-function demoStore() {
-  const KEY = 'tnca-nationals-demo-v2';
-  const load = () => {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.event && Array.isArray(s.races)) return s; } catch {}
-    return { event: structuredClone(DEMO_EVENT), races: structuredClone(DEMO_RACES) };
-  };
-  let state = load();
-  const listeners = new Set();
-  let user = sessionStorage.getItem(KEY + '-user') ? { email: sessionStorage.getItem(KEY + '-user'), uid: 'demo', admin: true } : null;
-  const authListeners = new Set();
-  const now = () => ({ seconds: Math.floor(Date.now() / 1000) });
-  const emit = () => listeners.forEach(cb => cb({ event: state.event, races: [...state.races].sort(byOrder) }));
-  const persist = () => { localStorage.setItem(KEY, JSON.stringify(state)); emit(); };
-  addEventListener('storage', e => { if (e.key === KEY) { state = load(); emit(); } });
-
-  return {
-    subscribe(cb) { listeners.add(cb); setTimeout(() => cb({ event: state.event, races: [...state.races].sort(byOrder) })); return () => listeners.delete(cb); },
-    onAuth(cb) { authListeners.add(cb); setTimeout(() => cb(user)); return () => authListeners.delete(cb); },
-    async login(email, password) {
-      if (!email || !password) throw Object.assign(new Error('Enter an email and password.'), { code: 'demo/missing' });
-      user = { email, uid: 'demo', admin: true };
-      sessionStorage.setItem(KEY + '-user', email);
-      authListeners.forEach(cb => cb(user));
-    },
-    async logout() { user = null; sessionStorage.removeItem(KEY + '-user'); authListeners.forEach(cb => cb(null)); },
-    async resetPassword() {},
-    async saveEvent(data) { state.event = { ...state.event, ...data, updatedAt: now() }; persist(); },
-    async saveRace(id, data) {
-      if (id) state.races = state.races.map(r => (r.id === id ? { ...r, ...data, updatedAt: now() } : r));
-      else { id = 'r' + Date.now().toString(36); state.races.push({ id, ...data, updatedAt: now() }); }
-      persist(); return id;
-    },
-    async deleteRace(id) { state.races = state.races.filter(r => r.id !== id); persist(); },
-    resetDemo() { localStorage.removeItem(KEY); state = load(); emit(); }
-  };
+// Without a key the page shows the Technical Guide programme only.
+function offlineStore() {
+  return { subscribe(cb) { setTimeout(() => cb({ event: null, races: [] })); return () => {}; } };
 }
 
-export const store = MODE === 'firebase' ? await firebaseStore() : demoStore();
+export const store = MODE === 'live' ? veloxoStore() : offlineStore();
 
 /* ---------------- Shared helpers ---------------- */
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
