@@ -1,8 +1,8 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Everything re-renders whenever the admin saves (Firestore real-time listeners).
-import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js';
-import { resolveStream, mountPlayer } from './stream.js';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122101';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122101';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122101';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
