@@ -1,7 +1,7 @@
 // Data layer for the Nationals live page and admin.
 // Two back ends with one interface: Firebase (live, shared) and a browser-only demo.
-import { firebaseConfig, EVENT_ID } from './firebase-config.js?v=2026122101';
-import { DEMO_EVENT, DEMO_RACES } from './nationals-demo.js?v=2026122101';
+import { firebaseConfig, EVENT_ID } from './firebase-config.js?v=2026122102';
+import { DEMO_EVENT, DEMO_RACES } from './nationals-demo.js?v=2026122102';
 
 const isLocalHost = ['localhost', '127.0.0.1'].includes(location.hostname);
 const useEmulator = isLocalHost && new URLSearchParams(location.search).has('emulator');
