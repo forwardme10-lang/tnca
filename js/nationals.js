@@ -1,8 +1,9 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
-// Everything re-renders whenever the admin saves (Firestore real-time listeners).
-import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122103';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122103';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122103';
+// Races, results, stream and notice come from Veloxo (the results desk uses the Veloxo console);
+// the page checks for changes every few seconds and re-renders only when something changed.
+import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122104';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122104';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122104';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -13,7 +14,7 @@ let data = { event: null, races: [] };
 let streamKey = '', unmountPlayer = () => {};
 let countdownTimer;
 
-if (MODE === 'demo') $('#nat-demo').hidden = false;
+if (MODE === 'offline') $('#nat-demo').hidden = false;
 
 /* ---------- header ---------- */
 function renderHead(ev, races) {
@@ -168,18 +169,24 @@ function renderResults(races) {
 }
 
 /* ---------- medal tally ---------- */
-function renderTally(races) {
+function renderTally(races, homeTeam = 'Tamil Nadu') {
   const t = medalTally(races);
   if (!t.length) { $('#nat-tally').innerHTML = '<p class="nat-empty">The medal tally starts with the first official result.</p>'; return; }
   $('#nat-tally').innerHTML = `<div class="nat-table-wrap"><table class="nat-table nat-tally">
     <thead><tr><th>#</th><th>State / team</th><th class="num"><span class="medal gold">Gold</span></th><th class="num"><span class="medal silver">Silver</span></th><th class="num"><span class="medal bronze">Bronze</span></th><th class="num">Total</th></tr></thead>
-    <tbody>${t.map((x, i) => `<tr class="${x.team === 'Tamil Nadu' ? 'is-home' : ''}"><td class="mono">${i + 1}</td><td class="rider">${esc(x.team)}</td><td class="num">${x.g}</td><td class="num">${x.s}</td><td class="num">${x.b}</td><td class="num"><b>${x.total}</b></td></tr>`).join('')}</tbody>
+    <tbody>${t.map((x, i) => `<tr class="${x.team === homeTeam ? 'is-home' : ''}"><td class="mono">${i + 1}</td><td class="rider">${esc(x.team)}</td><td class="num">${x.g}</td><td class="num">${x.s}</td><td class="num">${x.b}</td><td class="num"><b>${x.total}</b></td></tr>`).join('')}</tbody>
   </table></div>`;
 }
 
 /* ---------- wiring ---------- */
-// Until the results desk saves its own event and races, show the Technical Guide's programme.
-const eventOf = () => data.event || GUIDE_EVENT;
+// Name, dates and venue come from the Technical Guide (Veloxo's event days also cover arrivals, meals and kit).
+// Veloxo adds the notice, the stream, contacts and the home state; until the results desk adds races in
+// Veloxo, the Technical Guide's programme is shown.
+const eventOf = () => {
+  const v = data.event;
+  if (!v) return GUIDE_EVENT;
+  return { ...GUIDE_EVENT, notice: v.notice, stream: v.stream, contacts: v.contacts || GUIDE_EVENT.contacts, homeTeam: v.homeTeam };
+};
 const racesOf = () => (data.races.length ? data.races : GUIDE_RACES);
 function render() {
   const ev = eventOf(), races = racesOf();
@@ -188,7 +195,7 @@ function render() {
   renderSide(races);
   renderSchedule(races);
   renderResults(races);
-  renderTally(races);
+  renderTally(races, ev.homeTeam || 'Tamil Nadu');
 }
 ['#f-discipline', '#f-category', '#f-done'].forEach(s => $(s).addEventListener('change', () => renderResults(racesOf())));
 
@@ -200,7 +207,7 @@ store.subscribe(d => {
   render();
   const sync = $('#nat-sync');
   sync.classList.add('ok');
-  sync.querySelector('span').textContent = MODE === 'demo'
+  sync.querySelector('span').textContent = MODE === 'offline'
     ? 'Programme from the Technical Guide · live results not connected yet'
     : `Live updates on · last change ${new Date().toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', second: '2-digit' })}`;
   if (first && location.hash.startsWith('#race-')) document.querySelector(location.hash)?.scrollIntoView();
@@ -208,5 +215,7 @@ store.subscribe(d => {
 }, err => {
   console.error(err);
   $('#nat-loading').hidden = true;
+  // keep showing what was loaded last; the page keeps trying and hides this once Veloxo answers again
   $('#nat-error').hidden = false;
+  if (!data.event && !data.races.length) render();
 });
