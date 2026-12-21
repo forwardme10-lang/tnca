@@ -1,7 +1,7 @@
 // Results admin: sign in, edit the championship, races, results and the live stream.
-import { store, MODE, STATUSES, RIDER_STATUSES, esc, parseTime, fmtDate } from './nationals-store.js';
-import { resolveStream, mountPlayer } from './stream.js';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js';
+import { store, MODE, STATUSES, RIDER_STATUSES, esc, parseTime, fmtDate } from './nationals-store.js?v=2026122101';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122101';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122101';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
