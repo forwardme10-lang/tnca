@@ -5,20 +5,20 @@
 
 export const GUIDE_EVENT = {
   name: 'HCL Cyclothon 31st National Road Cycling Championship 2026',
-  edition: 'Hosted by the Tamil Nadu Cycling Association under the Cycling Federation of India, with SDAT',
+  edition: 'Organised by the Tamil Nadu Cycling Association under the aegis of the Cycling Federation of India and the Sports Development Authority of Tamil Nadu (SDAT)',
   startDate: '2026-12-26',
   endDate: '2026-12-30',
   venue: 'G Square Seven Hills City',
   city: 'Coimbatore, Tamil Nadu',
   host: 'Tamil Nadu Cycling Association',
   notice: '',
-  stream: { mode: 'upcoming', url: '', title: 'Every race streamed live from the course.' },
+  stream: { mode: 'off', url: '', title: '' },
   contacts: 'cycling.tamilnadustate@gmail.com · +91 75501 48588'
 };
 
-const ITT = 'Individual time trial', TTT = 'Team time trial', RR = 'Road race', CRIT = 'Criterium', RELAY = 'Mixed relay';
+const ITT = 'Individual time trial', TTT = 'Team time trial', RR = 'Road race', CRIT = 'Criterium', RELAY = 'Mixed team relay';
 
-// [date, discipline, category, distance] in the guide's day-wise order
+// [date, discipline, category, distance, notes] in the guide's day-wise order (Race programme page)
 const PROGRAMME = [
   ['2026-12-26', ITT, 'Men U23', '40 km'],
   ['2026-12-26', ITT, 'Sub Junior Boys', '20 km'],
@@ -43,7 +43,7 @@ const PROGRAMME = [
   ['2026-12-28', RR, 'Sub Junior Boys', '50 km'],
   ['2026-12-28', RR, 'Sub Junior Girls', '40 km'],
 
-  ['2026-12-29', RR, 'Men Elite', '160 km'],
+  ['2026-12-29', RR, 'Men Elite', '160 km', 'The Technical Guide gives 160 km in its day-wise schedule and 150 km in its table of distances; the race office will confirm.'],
   ['2026-12-29', RR, 'Women Elite', '100 km'],
   ['2026-12-29', RR, 'Women U23', '80 km'],
   ['2026-12-29', RR, 'Women Junior', '60 km'],
@@ -53,10 +53,11 @@ const PROGRAMME = [
   ['2026-12-30', CRIT, 'Men Elite', '50 km']
 ];
 
-export const GUIDE_RACES = PROGRAMME.map(([date, discipline, category, distance], i) => ({
+export const GUIDE_RACES = PROGRAMME.map(([date, discipline, category, distance, notes], i) => ({
   id: `g${String(i + 1).padStart(2, '0')}`,
   order: i + 1,
   date, start: '', discipline, category, distance,
   status: 'scheduled',
-  results: []
+  results: [],
+  ...(notes ? { notes } : {})
 }));

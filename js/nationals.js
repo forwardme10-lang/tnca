@@ -1,8 +1,8 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Everything re-renders whenever the admin saves (Firestore real-time listeners).
-import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122101';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122101';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122101';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122102';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122102';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122102';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -38,7 +38,7 @@ function renderHead(ev, races) {
   // countdown to the first start
   clearInterval(countdownTimer);
   const first = races.find(r => r.date && r.start) || null;
-  const startIso = first ? `${first.date}T${first.start}:00+05:30` : ev.startDate ? `${ev.startDate}T06:00:00+05:30` : '';
+  const startIso = first ? `${first.date}T${first.start}:00+05:30` : ev.startDate ? `${ev.startDate}T00:00:00+05:30` : '';
   const target = startIso ? new Date(startIso).getTime() : NaN;
   const cd = $('#nat-countdown');
   cd.hidden = live || ended || !(target > Date.now());
@@ -67,7 +67,7 @@ function renderHead(ev, races) {
 function renderStream(ev) {
   const s = ev.stream || {};
   const mode = s.mode || 'off';
-  $('#nat-stream-title').textContent = s.title || 'Every race streamed live from the course.';
+  $('#nat-stream-title').textContent = s.title || 'The stream link is posted here when racing is shown live.';
   const resolved = (mode === 'live' || mode === 'replay') && s.url ? resolveStream(s.url) : null;
   const key = resolved && !resolved.error ? resolved.src : '';
   const empty = $('#nat-player-empty');
@@ -79,7 +79,7 @@ function renderStream(ev) {
   empty.hidden = !!key;
   $('#nat-player').hidden = !key;
   const msg = {
-    off: ['The live stream is not running.', 'Follow live results below.'],
+    off: ['No live stream right now.', 'Results appear below as the commissaires release them.'],
     upcoming: ['The live stream will start with the first race.', 'This page updates by itself. No need to refresh.'],
     ended: ['The live stream has ended.', 'Full results are below.'],
     live: ['The live stream is starting…', 'This page updates by itself.'],
@@ -120,7 +120,7 @@ function renderSchedule(races) {
       <ol class="nat-sched">${list.map(r => `
         <li class="${r.status === 'live' ? 'is-live' : ''}">
           <span class="t${r.start ? '' : ' tba'}">${esc(r.start || 'TBA')}</span>
-          <div><h3>${esc(r.discipline)} <em>${esc(r.category)}</em></h3><p class="mono">${esc(r.distance || '')}</p></div>
+          <div><h3>${esc(r.discipline)} <em>${esc(r.category)}</em></h3><p class="mono">${esc(r.distance || '')}</p>${r.notes ? `<p class="nat-sched-note">${esc(r.notes)}</p>` : ''}</div>
           ${statusChip(r.status)}
           ${hasResults(r) ? `<a class="textlink" href="#race-${esc(r.id)}">Results <svg aria-hidden="true"><use href="#i-arrow"/></svg></a>` : '<span></span>'}
         </li>`).join('')}</ol>
