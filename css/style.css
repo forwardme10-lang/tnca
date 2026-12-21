@@ -974,3 +974,4 @@ body.adm { background: var(--bg-2); }
 .ng-msgs details p:last-child { padding-bottom: 22px; }
 .ng-msgs details p b { color: #fff; }
 .timing .event h2 a { color: inherit; } .timing .event h2 a:hover { color: var(--accent); }
+.org-logo { display: block; height: 64px; width: auto; max-width: 180px; object-fit: contain; margin-bottom: 16px; }
