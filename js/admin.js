@@ -1,6 +1,7 @@
 // Results admin: sign in, edit the championship, races, results and the live stream.
 import { store, MODE, STATUSES, RIDER_STATUSES, esc, parseTime, fmtDate } from './nationals-store.js';
 import { resolveStream, mountPlayer } from './stream.js';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -13,7 +14,7 @@ let raceDirty = false, eventDirty = false, eventLoaded = false;
 let unsub = null;
 
 if (MODE === 'demo') show($('#adm-demo'));
-$('#adm-reset-demo')?.addEventListener('click', () => { if (confirm('Reset all demo races and results to the sample data?')) { store.resetDemo(); currentId = null; openRace(null, true); } });
+$('#adm-reset-demo')?.addEventListener('click', () => { if (confirm('Reset all demo races and results to the Technical Guide programme?')) { store.resetDemo(); currentId = null; openRace(null, true); } });
 
 const errMsg = e => {
   const c = e?.code || '';
@@ -78,7 +79,11 @@ function onData(d) {
 /* ---------------- race list ---------------- */
 function renderList() {
   const list = $('#race-list');
-  if (!data.races.length) { list.innerHTML = '<li class="none">No races yet. Add the first one.</li>'; return; }
+  if (!data.races.length) {
+    list.innerHTML = `<li class="none">No races yet. Add the first one, or load the ${GUIDE_RACES.length} races of the Technical Guide (dates, categories and distances; add the start times after).
+      <button type="button" class="adm-btn small" id="race-load-guide">Load the Technical Guide programme</button></li>`;
+    return;
+  }
   list.innerHTML = data.races.map(r => `
     <li><button type="button" data-id="${esc(r.id)}" class="${r.id === currentId ? 'on' : ''}">
       <span class="mono">${esc(fmtDate(r.date))} ${esc(r.start || '')}</span>
@@ -92,6 +97,15 @@ $('#race-list').addEventListener('click', e => {
   if (b) openRace(b.dataset.id);
 });
 $('#race-new').addEventListener('click', () => openRace(null));
+$('#race-list').addEventListener('click', async e => {
+  const b = e.target.closest('#race-load-guide');
+  if (!b || data.races.length) return;
+  if (!confirm(`Add the ${GUIDE_RACES.length} races from the Technical Guide? Visitors will see them straight away.`)) return;
+  b.disabled = true; showErr($('#race-error'), '');
+  try {
+    for (const { id, ...race } of GUIDE_RACES) await store.saveRace(null, race);
+  } catch (err) { showErr($('#race-error'), err); b.disabled = false; }
+});
 
 function openRace(id, force = false) {
   if (!force && raceDirty && !confirm('Discard unsaved changes to this race?')) return;
@@ -241,13 +255,14 @@ $('#race-delete').addEventListener('click', async () => {
 /* ---------------- event & stream ---------------- */
 const EV = { name: '#e-name', edition: '#e-edition', startDate: '#e-start', endDate: '#e-end', venue: '#e-venue', city: '#e-city', host: '#e-host', contacts: '#e-contacts', notice: '#e-notice' };
 function loadEvent() {
-  const ev = data.event || {};
+  // No championship saved yet: start from the Technical Guide's details (press Save to publish them)
+  const ev = data.event || GUIDE_EVENT;
   for (const k in EV) $(EV[k]).value = ev[k] || '';
   $('#s-mode').value = ev.stream?.mode || 'off';
   $('#s-title').value = ev.stream?.title || '';
   $('#s-url').value = ev.stream?.url || '';
   checkStream();
-  eventLoaded = true; setEventDirty(false);
+  eventLoaded = true; setEventDirty(!data.event);
 }
 function setEventDirty(on) { eventDirty = on; show($('#event-dirty'), on); }
 $('#event-form').addEventListener('input', () => { setEventDirty(true); checkStream(); });

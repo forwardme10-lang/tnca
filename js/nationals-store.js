@@ -65,7 +65,7 @@ async function firebaseStore() {
 
 /* ---------------- Demo back end (this browser only) ---------------- */
 function demoStore() {
-  const KEY = 'tnca-nationals-demo-v1';
+  const KEY = 'tnca-nationals-demo-v2';
   const load = () => {
     try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.event && Array.isArray(s.races)) return s; } catch {}
     return { event: structuredClone(DEMO_EVENT), races: structuredClone(DEMO_RACES) };
