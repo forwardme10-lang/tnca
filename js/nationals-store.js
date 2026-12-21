@@ -1,7 +1,7 @@
 // Data layer for the Nationals live page: reads the championship from Veloxo.
 // The results desk works in the Veloxo console (event → Live page): races, results, status, stream, notice.
 // Visitors' browsers ask Veloxo for a small change marker every few seconds and fetch the page only when it changed.
-import { VELOXO } from './veloxo-config.js?v=2026122104';
+import { VELOXO } from './veloxo-config.js?v=2026122106';
 
 export const MODE = VELOXO.SUPABASE_KEY ? 'live' : 'offline';
 
