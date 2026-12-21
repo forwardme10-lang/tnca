@@ -1,9 +1,9 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Races, results, stream and notice come from Veloxo (the results desk uses the Veloxo console);
 // the page checks for changes every few seconds and re-renders only when something changed.
-import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122104';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122104';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122104';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122105';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122105';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122105';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -180,14 +180,39 @@ function renderTally(races, homeTeam = 'Tamil Nadu') {
 
 /* ---------- wiring ---------- */
 // Name, dates and venue come from the Technical Guide (Veloxo's event days also cover arrivals, meals and kit).
-// Veloxo adds the notice, the stream, contacts and the home state; until the results desk adds races in
-// Veloxo, the Technical Guide's programme is shown.
+// Veloxo adds the notice, the stream, contacts and the home state.
 const eventOf = () => {
   const v = data.event;
   if (!v) return GUIDE_EVENT;
   return { ...GUIDE_EVENT, notice: v.notice, stream: v.stream, contacts: v.contacts || GUIDE_EVENT.contacts, homeTeam: v.homeTeam };
 };
-const racesOf = () => (data.races.length ? data.races : GUIDE_RACES);
+// The programme is the Technical Guide's races merged with Veloxo's: a race entered in Veloxo replaces the guide
+// race with the same discipline and category (word order, capitals, dashes and short forms like ITT, TTT, RR,
+// U23 don't matter) and keeps the guide's day and distance where Veloxo leaves them empty. Veloxo races that match
+// no guide race are added. So the full schedule stays visible while the results desk adds races one by one.
+const ALIASES = { itt: 'individual time trial', tt: 'individual time trial', ttt: 'team time trial', rr: 'road race', crit: 'criterium', 'under 23': 'u23', 'u 23': 'u23', subjunior: 'sub junior' };
+const norm = t => {
+  let x = ' ' + String(t || '').toLowerCase().replace(/[^a-z0-9+]+/g, ' ').trim() + ' ';
+  for (const [k, v] of Object.entries(ALIASES)) x = x.split(` ${k} `).join(` ${v} `);
+  return x.trim().split(' ').filter(Boolean).sort().join(' ');
+};
+export const raceMatchKey = r => `${norm(r.discipline)}|${norm(r.category)}`;
+export function mergeProgramme(guide, veloxo) {
+  const byKey = new Map();
+  veloxo.forEach(r => { const k = raceMatchKey(r); if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(r); });
+  const used = new Set();
+  const merged = guide.map(g => {
+    const v = byKey.get(raceMatchKey(g))?.find(r => !used.has(r));
+    if (!v) return g;
+    used.add(v);
+    return { ...v, date: v.date || g.date, distance: v.distance || g.distance, notes: v.notes || g.notes || '', order: g.order };
+  });
+  veloxo.forEach((r, i) => { if (!used.has(r)) merged.push({ ...r, order: 1000 + i }); });
+  return merged.sort((a, b) =>
+    (a.date || '9999').localeCompare(b.date || '9999') || (a.start || '99:99').localeCompare(b.start || '99:99') || a.order - b.order);
+}
+const racesOf = () => mergeProgramme(GUIDE_RACES, data.races);
+
 function render() {
   const ev = eventOf(), races = racesOf();
   renderHead(ev, races);
