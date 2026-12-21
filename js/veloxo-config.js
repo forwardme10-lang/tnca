@@ -9,7 +9,7 @@
 // NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY.
 export const VELOXO = {
   SUPABASE_URL: 'https://xswtyoiocwafeekkznox.supabase.co',
-  SUPABASE_KEY: '',
+  SUPABASE_KEY: 'sb_publishable_3OIBSTjlNmVXqFfvNxTekQ_TzyNLVeh',
   CLUB: 'tnca',           // the club's Veloxo address: tnca.veloxo.in
   EVENT_CODE: 'PRXEQBKP', // the event's share code (Veloxo console → event → "On your website")
   POLL_SECONDS: 15        // how often the page checks for changes while it is open
