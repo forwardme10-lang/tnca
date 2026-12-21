@@ -1,9 +1,9 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Races, results, stream and notice come from Veloxo (the results desk uses the Veloxo console);
 // the page checks for changes every few seconds and re-renders only when something changed.
-import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122105';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122105';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122105';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122106';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122106';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122106';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;

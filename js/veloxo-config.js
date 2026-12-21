@@ -12,5 +12,5 @@ export const VELOXO = {
   SUPABASE_KEY: 'sb_publishable_3OIBSTjlNmVXqFfvNxTekQ_TzyNLVeh',
   CLUB: 'tnca',           // the club's Veloxo address: tnca.veloxo.in
   EVENT_CODE: 'PRXEQBKP', // the event's share code (Veloxo console → event → "On your website")
-  POLL_SECONDS: 15        // how often the page checks for changes while it is open
+  POLL_SECONDS: 30        // how often the page checks for changes while it is open (30 s keeps Supabase use low)
 };
