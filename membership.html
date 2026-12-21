@@ -134,9 +134,10 @@
         <div class="note" style="margin-top:20px;border-top:0"><svg aria-hidden="true"><use href="#i-info"/></svg><span>Questions about registration? Email <a href="mailto:cycling.tamilnadustate@gmail.com">cycling.tamilnadustate@gmail.com</a> or call <a href="tel:+917550148588">+91 75501 48588</a>.</span></div>
       </div>
       <div class="reveal">
-<form id="regForm" class="form" data-mailto data-subject="Rider registration 2026" novalidate>
+<form id="regForm" class="form" data-sheet="REGISTRATION_URL" data-mailto data-subject="Rider registration 2026" novalidate>
   <h3>Rider registration 2026</h3>
-  <p>Fill in your details and submit. Your email app opens with the registration ready to send to the association office.</p>
+  <p>Fill in your details and submit. The association office receives your registration and will contact you about documents.</p>
+  <div class="hp" aria-hidden="true"><label for="r-website">Website</label><input id="r-website" name="website" tabindex="-1" autocomplete="off"></div>
   <div class="fields">
     <div><label for="r-name">Full name</label><input id="r-name" name="name" required autocomplete="name" placeholder="As on your ID"></div>
     <div><label for="r-dob">Date of birth</label><input id="r-dob" name="dob" type="date" required></div>
@@ -148,6 +149,7 @@
     <div><label for="r-club">Club (optional)</label><input id="r-club" name="club" placeholder="Your club or school"></div>
     <div class="full"><label for="r-address">Address</label><textarea id="r-address" name="address" required placeholder="Street, town, district, PIN"></textarea></div>
     <div class="full"><button class="btn" type="submit">Submit registration <svg aria-hidden="true"><use href="#i-arrow"/></svg></button></div>
+    <div class="full form-status" role="status" aria-live="polite" hidden></div>
   </div>
 </form>
 </div>
@@ -235,6 +237,7 @@
   </div>
 </footer>
 
+<script src="js/sheets-config.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

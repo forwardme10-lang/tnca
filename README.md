@@ -30,7 +30,7 @@ The main menu is identical on every page: About ▾, Events ▾, Results, Riders
 - `track-asia-cup.html` — Track Asia Cup 2026 event report: schedule, build-up, medals, support.
 - `development.html` — rider, coach and technical-official programmes (`RIDER_PROGS`, `COACH_PROGS`, `OFFICIAL_PROGS`).
 - `documents.html` — circulars and downloads (`DOCS`, currently linking to the PDFs on the old site) and the road / track / MTB rules summary (`RULES`).
-- `membership.html#register` — rider registration form; submitting opens an email to the office with every field filled in.
+- `membership.html#register` — rider registration form; submissions go to a Google Sheet (see *Rider registrations → Google Sheet* below).
 - Office bearers, CFI and SDAT officials and coaches live in `TNCA_EXEC`, `CFI_EXEC`, `SDAT_EXEC`, `COACHES`; member associations in `MEMBERS`.
 
 ## Content carried over from the old site (Dec 2026)
@@ -59,3 +59,21 @@ Photos were resized to at most 1600 px wide; the originals are on the old site.
 ### Settings
 
 `js/veloxo-config.js` needs Veloxo's **publishable** Supabase key (Vercel → the Veloxo web project → Environment variables → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). It is public by design: the database only lets it read live pages that are switched on. Never put the service key there. For the next championship, change `EVENT_CODE` to that event's share code. Without a key the page shows the Technical Guide programme with a "live results not connected yet" note.
+
+## Rider registrations → Google Sheet
+
+The registration form on `membership.html` sends each submission to a Google Sheet through a small Google Apps Script web app. Each registration becomes one row: submitted time, a reference (`TNCA-2026-0001`, …), every form field, and empty *Status* and *Notes* columns for the office. The office also gets an email for each one, and replying to it goes to the rider. The rider sees a confirmation with their reference on the page.
+
+**One-time setup** (from the association's Google account, `cycling.tamilnadustate@gmail.com`):
+
+1. Create a Google Sheet, for example *TNCA Rider Registrations*.
+2. In the sheet: **Extensions → Apps Script**. Delete the sample code, paste in all of `google-apps-script/registration.gs`, and save.
+3. **Deploy → New deployment** → type **Web app**. Set *Execute as*: **Me**, *Who has access*: **Anyone**. Click **Deploy** and approve the permissions it asks for (Sheets and sending email).
+4. Copy the **Web app URL** (it ends in `/exec`) into `REGISTRATION_URL` in `js/sheets-config.js`, then publish the site.
+5. Send a test registration from the live site. A *Registrations 2026* tab appears in the sheet with the row in it.
+
+Settings at the top of `registration.gs`: `SHEET_NAME` (the tab) and `NOTIFY_EMAIL` (set it to `''` to stop the emails). If you change the script, use **Deploy → Manage deployments → Edit → Version: New version**, so the URL stays the same.
+
+While `REGISTRATION_URL` is empty, the form opens an email to the office as it did before. If the sheet can't be reached, the rider is asked to try again or to email the office.
+
+"Anyone" access means anyone with the URL can add a row. The URL is visible in the site's code, so an occasional junk row is possible. A hidden spam-trap field drops most bots. Only people the sheet is shared with can read the data.

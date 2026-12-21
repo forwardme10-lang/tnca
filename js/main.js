@@ -139,6 +139,41 @@
     });
   }
 
+  // Forms → Google Sheet (data-sheet names a key in js/sheets-config.js).
+  // If that URL isn't set, the form falls through to the mailto handler below.
+  const sheetUrl = form => ((window.TNCA_SHEETS || {})[form.dataset.sheet] || '').trim();
+  $$('form[data-sheet]').forEach(form => {
+    const status = $('.form-status', form);
+    const btn = $('button[type="submit"]', form);
+    const say = (msg, kind) => {
+      if (!status) return;
+      status.hidden = !msg;
+      status.className = 'full form-status' + (kind ? ' ' + kind : '');
+      status.textContent = msg;
+    };
+    form.addEventListener('submit', async e => {
+      const url = sheetUrl(form);
+      if (!url) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const bad = $$('[required]', form).find(el => !el.value.trim() || !el.checkValidity());
+      if (bad) { say('Please fill in ' + (($('label[for="' + bad.id + '"]', form) || {}).textContent || 'the required fields').trim().toLowerCase() + '.', 'error'); bad.focus(); return; }
+      btn.disabled = true;
+      say('Sending your registration…');
+      try {
+        const res = await fetch(url, { method: 'POST', body: new URLSearchParams(new FormData(form)) });
+        const out = await res.json();
+        if (!out.ok) throw new Error(out.error || 'rejected');
+        form.reset();
+        say('Thank you. Your registration has been received' + (out.ref ? ' (reference ' + out.ref + ')' : '') + '. The office will contact you about documents.', 'ok');
+      } catch (err) {
+        say('Sorry, your registration could not be sent. Please try again, or email cycling.tamilnadustate@gmail.com.', 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  });
+
   // Contact form → opens the visitor's mail app (no server required)
   $$('form[data-mailto]').forEach(form => {
     form.addEventListener('submit', e => {
@@ -148,7 +183,7 @@
       const lines = [];
       form.querySelectorAll('input, select, textarea').forEach(el => {
         const lab = form.querySelector('label[for="' + el.id + '"]');
-        if (lab && el.value) lines.push(lab.textContent.trim() + ': ' + el.value);
+        if (lab && el.value && el.name !== 'website') lines.push(lab.textContent.trim() + ': ' + el.value);
       });
       const subject = encodeURIComponent('[Website] ' + subj);
       const body = encodeURIComponent(lines.join('\n'));
