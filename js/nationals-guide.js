@@ -4,12 +4,12 @@
 // Start times are not in the guide yet: the race office adds them in the admin.
 
 export const GUIDE_EVENT = {
-  name: 'HCL Cyclothon 31st National Road Cycling Championship 2026',
+  name: '31st National Road Cycling Championship 2026',
   edition: 'Organised by the Tamil Nadu Cycling Association under the aegis of the Cycling Federation of India and the Sports Development Authority of Tamil Nadu (SDAT)',
   startDate: '2026-12-26',
   endDate: '2026-12-30',
-  venue: 'G Square Seven Hills City',
-  city: 'Coimbatore, Tamil Nadu',
+  venue: 'G Square Seven Hills, Western Ring Road, Kovaipudur',
+  city: 'Coimbatore',
   host: 'Tamil Nadu Cycling Association',
   notice: '',
   stream: { mode: 'off', url: '', title: '' },
