@@ -980,3 +980,5 @@ body.adm { background: var(--bg-2); }
 .nat-logo { max-width: 760px; margin-top: 22px; padding: clamp(12px, 2vw, 22px) clamp(14px, 2.4vw, 28px); background: #fff; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 22px), calc(100% - 22px) 100%, 0 100%); }
 .nat-logo img { display: block; width: 100%; height: auto; }
 .footer-logos img { height: 36px; }
+.org-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-bottom: 16px; }
+.org-logos .org-logo { margin-bottom: 0; }
