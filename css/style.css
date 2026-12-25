@@ -982,4 +982,3 @@ body.adm { background: var(--bg-2); }
 .footer-logos img { height: 36px; }
 .org-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-bottom: 16px; }
 .org-logos .org-logo { margin-bottom: 0; }
-.person .ph-empty { display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 3.4rem; color: var(--navy-soft); background: var(--line); }
