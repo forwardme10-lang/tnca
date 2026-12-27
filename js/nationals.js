@@ -1,9 +1,9 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Races, results, stream and notice come from Veloxo (the results desk uses the Veloxo console);
 // the page checks for changes every few seconds and re-renders only when something changed.
-import { store, MODE, STATUSES, esc, sortResults, medalTally, isTeamRace, teamRows, avgSpeed, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122801';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122801';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122801';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, isTeamRace, teamRows, avgSpeed, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122802';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122802';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122802';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -175,16 +175,21 @@ function renderResults(races) {
   $('#nat-results').innerHTML = list.map(r => {
     const rows = sortResults(r.results);
     const showPts = rows.some(x => x.points);
+    const avg = x => x.status ? '' : avgSpeed(r.km, x.time);
+    const showFinish = rows.some(x => x.finish), showAvg = rows.some(avg);
+    const sub = x => [x.finish && `Finish ${x.finish}`, avg(x) && `${avg(x)} km/h`].filter(Boolean).join(' · ');
     const body = rows.length && isTeamRace(r) ? teamTable(rows, showPts, r.km) : rows.length ? `
       <div class="nat-table-wrap"><table class="nat-table">
-        <thead><tr><th>Pos</th><th>Bib</th><th>Rider</th><th>State / team</th><th class="num">Time</th><th class="num">Gap</th>${showPts ? '<th class="num">Pts</th>' : ''}</tr></thead>
+        <thead><tr><th>Pos</th><th>Bib</th><th>Rider</th><th>State / team</th>${showFinish ? '<th class="num wide">Finish time</th>' : ''}<th class="num">${showFinish ? 'Final time' : 'Time'}</th><th class="num">Gap</th>${showAvg ? '<th class="num wide">Avg km/h</th>' : ''}${showPts ? '<th class="num">Pts</th>' : ''}</tr></thead>
         <tbody>${rows.map(x => `<tr class="${x.status ? 'is-out' : x.rank <= 3 ? 'p' + x.rank : ''}">
           <td>${x.status ? `<span class="out">${esc(x.status)}</span>` : `<span class="pos p${x.rank}">${x.rank}</span>`}</td>
           <td class="mono">${esc(x.bib || '')}</td>
-          <td class="rider">${esc(x.name)}</td>
+          <td class="rider">${esc(x.name)}${sub(x) ? `<small class="mono sub">${esc(sub(x))}</small>` : ''}</td>
           <td>${esc(x.team || '')}</td>
+          ${showFinish ? `<td class="num mono wide">${esc(x.finish || '')}</td>` : ''}
           <td class="num mono">${esc(x.time || '')}</td>
           <td class="num mono">${esc(x.status ? '' : x.gap || '')}</td>
+          ${showAvg ? `<td class="num mono wide">${esc(avg(x))}</td>` : ''}
           ${showPts ? `<td class="num mono">${esc(x.points || '')}</td>` : ''}</tr>`).join('')}</tbody>
       </table></div>` : `<p class="nat-empty small">${r.status === 'live' ? 'Race in progress. Results will be posted at the finish.' : 'No results yet.'}</p>`;
     return `<article class="nat-race" id="race-${esc(r.id)}">
