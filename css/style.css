@@ -787,6 +787,12 @@ a.ev-card:hover h3 { color: var(--accent); }
 .nat-teams tbody th { font-family: var(--display); font-size: 1.2rem; font-weight: 700; letter-spacing: 0; color: var(--ink); white-space: normal; }
 .nat-teams tr.team .num { font-weight: 600; color: var(--ink); }
 .nat-teams thead th:nth-child(-n+2) { width: 72px; }
+.nat-teams tr.sub { display: none; }
+@media (max-width: 760px) {
+  .nat-teams .wide { display: none; }
+  .nat-teams tr.sub { display: table-row; }
+  .nat-teams tr.sub td { font-size: .7rem; letter-spacing: 0; color: var(--muted); padding-top: 0; }
+}
 @media (max-width: 560px) {
   .nat-teams thead th:nth-child(-n+2) { width: auto; }
   .nat-teams th, .nat-teams tbody td, .nat-teams tbody th { padding-right: 8px; }

@@ -1,7 +1,7 @@
 // Data layer for the Nationals live page: reads the championship from Veloxo.
 // The results desk works in the Veloxo console (event → Live page): races, results, status, stream, notice.
 // Visitors' browsers ask Veloxo for a small change marker every few seconds and fetch the page only when it changed.
-import { VELOXO } from './veloxo-config.js?v=2026122703';
+import { VELOXO } from './veloxo-config.js?v=2026122801';
 
 export const MODE = VELOXO.SUPABASE_KEY ? 'live' : 'offline';
 
@@ -44,6 +44,9 @@ export function fromVeloxo(p) {
     discipline: r.discipline,
     category: r.category,
     distance: r.distance || '',
+    // for average speeds: only the distance entered in Veloxo, never the guide's planned one
+    km: parseFloat((r.distance || '').match(/^\s*(\d+(?:\.\d+)?)\s*km\b/i)?.[1]) || 0,
+    communique: r.communique || '',
     date: r.race_date || '',
     start: hhmm(r.start_time),
     order: i,
@@ -58,7 +61,8 @@ export function fromVeloxo(p) {
       team: x.team || '',
       time: x.time || '',
       gap: x.gap || '',
-      points: x.points || ''
+      points: x.points || '',
+      finish: x.finish || ''
     }))
   }));
   return { event, races };
@@ -134,6 +138,12 @@ export function sortResults(input = []) {
   return [...ranked, ...rest];
 }
 
+// "41.011" km/h, as on the official sheet; '' without a distance or a time
+export function avgSpeed(km, time) {
+  const sec = parseTime(time);
+  return km && sec ? (km * 3600 / sec).toFixed(3) : '';
+}
+
 // Team time trial, mixed team relay…: the result lists every rider, but the team wins one medal
 export const isTeamRace = race => /\b(team|ttt|relay)\b/i.test(race.discipline || '');
 
@@ -161,12 +171,13 @@ export function medalTally(races, includeProvisional = false) {
     const teamRace = isTeamRace(race), counted = new Set();
     for (const r of race.results || []) {
       if (r.status || ![1, 2, 3].includes(Number(r.rank)) || !r.team) continue;
-      const key = `${Number(r.rank)}|${r.team}`;
+      const id = r.team.trim().toLowerCase();   // RAJASTHAN and Rajasthan are one state
+      const key = `${Number(r.rank)}|${id}`;
       if (teamRace && counted.has(key)) continue;
       counted.add(key);
-      const t = tally.get(r.team) || { team: r.team, g: 0, s: 0, b: 0 };
+      const t = tally.get(id) || { team: r.team.trim(), g: 0, s: 0, b: 0 };
       t[['g', 's', 'b'][Number(r.rank) - 1]]++;
-      tally.set(r.team, t);
+      tally.set(id, t);
     }
   }
   return [...tally.values()].map(t => ({ ...t, total: t.g + t.s + t.b })).sort((a, b) => b.g - a.g || b.s - a.s || b.b - a.b || a.team.localeCompare(b.team));
