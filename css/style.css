@@ -780,6 +780,21 @@ a.ev-card:hover h3 { color: var(--accent); }
 .nat-table .rider { font-weight: 600; color: var(--ink); }
 .nat-table tr.is-out td { color: var(--muted); }
 .nat-table .out { font-family: var(--mono); font-size: .66rem; letter-spacing: .1em; color: #b3261e; }
+.nat-teams tbody { border-bottom: 1px solid var(--line); }
+.nat-teams tbody td, .nat-teams tbody th { border-bottom: 0; padding-top: 3px; padding-bottom: 3px; }
+.nat-teams tbody tr.team > * { padding-top: 14px; }
+.nat-teams tbody tr:last-child > * { padding-bottom: 14px; }
+.nat-teams tbody th { font-family: var(--display); font-size: 1.2rem; font-weight: 700; letter-spacing: 0; color: var(--ink); white-space: normal; }
+.nat-teams tr.team .num { font-weight: 600; color: var(--ink); }
+.nat-teams thead th:nth-child(-n+2) { width: 72px; }
+@media (max-width: 560px) {
+  .nat-teams thead th:nth-child(-n+2) { width: auto; }
+  .nat-teams th, .nat-teams tbody td, .nat-teams tbody th { padding-right: 8px; }
+  .nat-teams tr > :last-child { padding-right: 0; }
+  .nat-teams tbody th { font-size: 1.05rem; }
+  .nat-teams tr.team .num { font-size: .72rem; letter-spacing: 0; }
+}
+.nat-teams tbody.is-out td, .nat-teams tbody.is-out th { color: var(--muted); }
 .pos { display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; font-family: var(--display); font-weight: 800; font-size: 1.1rem; background: var(--bg-2); color: var(--ink); clip-path: polygon(0 0, 100% 0, 100% calc(100% - 7px), calc(100% - 7px) 100%, 0 100%); }
 .pos.p1 { background: #d6a51c; color: #fff; }
 .pos.p2 { background: #a3abba; color: #fff; }

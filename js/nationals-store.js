@@ -1,7 +1,7 @@
 // Data layer for the Nationals live page: reads the championship from Veloxo.
 // The results desk works in the Veloxo console (event → Live page): races, results, status, stream, notice.
 // Visitors' browsers ask Veloxo for a small change marker every few seconds and fetch the page only when it changed.
-import { VELOXO } from './veloxo-config.js?v=2026122702';
+import { VELOXO } from './veloxo-config.js?v=2026122703';
 
 export const MODE = VELOXO.SUPABASE_KEY ? 'live' : 'offline';
 
@@ -137,13 +137,17 @@ export function sortResults(input = []) {
 // Team time trial, mixed team relay…: the result lists every rider, but the team wins one medal
 export const isTeamRace = race => /\b(team|ttt|relay)\b/i.test(race.discipline || '');
 
-// One row per team and position, with the riders' names together (rows as sorted by sortResults)
+// Team races as on the official sheet: one row per team and position, its riders listed in `riders`
+// (rows as sorted by sortResults). A rider who is out (DNF…) stays with their team when the team is ranked.
 export function teamRows(rows) {
-  const teams = new Map();
+  const teams = new Map(), ranked = new Map();
   for (const r of rows) {
-    const key = `${r.rank}|${r.team || r.name}`;
-    if (teams.has(key)) teams.get(key).riders.push(r.name);
-    else teams.set(key, { ...r, riders: [r.name] });
+    const team = r.team || r.name, out = r.status || !r.rank;
+    const key = out && ranked.has(team) ? ranked.get(team) : `${out ? r.status : r.rank}|${team}`;
+    if (!out && !ranked.has(team)) ranked.set(team, key);
+    if (!teams.has(key)) teams.set(key, { ...r, team, riders: [] });
+    const t = teams.get(key);
+    if (r.team) t.riders.push({ bib: r.bib, name: r.name, status: t.status ? '' : r.status });
   }
   return [...teams.values()];
 }

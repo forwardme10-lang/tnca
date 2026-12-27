@@ -1,9 +1,9 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Races, results, stream and notice come from Veloxo (the results desk uses the Veloxo console);
 // the page checks for changes every few seconds and re-renders only when something changed.
-import { store, MODE, STATUSES, esc, sortResults, medalTally, isTeamRace, teamRows, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122702';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122702';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122702';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, isTeamRace, teamRows, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122703';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122703';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122703';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -102,7 +102,7 @@ function renderSide(races) {
   if (!latest) { $('#nat-latest').innerHTML = '<p class="none">No results yet.</p>'; return; }
   const ranked = sortResults(latest.results).filter(r => !r.status);
   // team races: the first three teams, not three riders of the winning team
-  const top = (isTeamRace(latest) ? teamRows(ranked).map(r => ({ ...r, name: r.team || r.name, team: r.team ? r.riders.join(', ') : '' })) : ranked).slice(0, 3);
+  const top = (isTeamRace(latest) ? teamRows(ranked).map(r => ({ ...r, name: r.team, team: r.riders.map(x => x.name).join(', ') })) : ranked).slice(0, 3);
   $('#nat-latest').innerHTML = `<a class="nat-latest" href="#race-${esc(latest.id)}"><b>${esc(raceKey(latest))}</b>${statusChip(latest.status)}
     <ol>${top.map(r => `<li><span class="pos p${r.rank}">${r.rank}</span><span>${esc(r.name)}<small>${esc(r.team || '')}</small></span><span class="mono">${esc(r.rank === 1 ? r.time : r.gap || r.time)}</span></li>`).join('')}</ol></a>`;
 }
@@ -137,6 +137,20 @@ function fillSelect(sel, values) {
   values.forEach(v => sel.add(new Option(v, v)));
   sel.value = values.includes(cur) ? cur : '';
 }
+// Team races: one line per team with its position and time, the riders below it
+function teamTable(rows, showPts) {
+  return `
+      <div class="nat-table-wrap"><table class="nat-table nat-teams">
+        <thead><tr><th>Pos</th><th>Bib</th><th>Team / riders</th><th class="num">Time</th><th class="num">Gap</th>${showPts ? '<th class="num">Pts</th>' : ''}</tr></thead>
+        ${teamRows(rows).map(t => `<tbody class="${t.status ? 'is-out' : ''}"><tr class="team">
+          <td>${t.status ? `<span class="out">${esc(t.status)}</span>` : `<span class="pos p${t.rank}">${t.rank}</span>`}</td>
+          <th scope="rowgroup" colspan="2">${esc(t.team)}</th>
+          <td class="num mono">${esc(t.time || '')}</td>
+          <td class="num mono">${esc(t.status ? '' : t.gap || '')}</td>
+          ${showPts ? `<td class="num mono">${esc(t.points || '')}</td>` : ''}</tr>
+          ${t.riders.map(x => `<tr><td></td><td class="mono">${esc(x.bib || '')}</td><td colspan="${showPts ? 4 : 3}">${esc(x.name)}${x.status ? ` <span class="out">${esc(x.status)}</span>` : ''}</td></tr>`).join('')}</tbody>`).join('')}
+      </table></div>`;
+}
 function renderResults(races) {
   fillSelect($('#f-discipline'), [...new Set(races.map(r => r.discipline).filter(Boolean))]);
   fillSelect($('#f-category'), [...new Set(races.map(r => r.category).filter(Boolean))]);
@@ -151,7 +165,7 @@ function renderResults(races) {
   $('#nat-results').innerHTML = list.map(r => {
     const rows = sortResults(r.results);
     const showPts = rows.some(x => x.points);
-    const body = rows.length ? `
+    const body = rows.length && isTeamRace(r) ? teamTable(rows, showPts) : rows.length ? `
       <div class="nat-table-wrap"><table class="nat-table">
         <thead><tr><th>Pos</th><th>Bib</th><th>Rider</th><th>State / team</th><th class="num">Time</th><th class="num">Gap</th>${showPts ? '<th class="num">Pts</th>' : ''}</tr></thead>
         <tbody>${rows.map(x => `<tr class="${x.status ? 'is-out' : x.rank <= 3 ? 'p' + x.rank : ''}">
