@@ -1,9 +1,9 @@
 // Public Nationals page: live stream, schedule, live results, medal tally.
 // Races, results, stream and notice come from Veloxo (the results desk uses the Veloxo console);
 // the page checks for changes every few seconds and re-renders only when something changed.
-import { store, MODE, STATUSES, esc, sortResults, medalTally, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122701';
-import { resolveStream, mountPlayer } from './stream.js?v=2026122701';
-import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122701';
+import { store, MODE, STATUSES, esc, sortResults, medalTally, isTeamRace, teamRows, fmtDate, fmtUpdated } from './nationals-store.js?v=2026122702';
+import { resolveStream, mountPlayer } from './stream.js?v=2026122702';
+import { GUIDE_EVENT, GUIDE_RACES } from './nationals-guide.js?v=2026122702';
 
 const $ = s => document.querySelector(s);
 const raceKey = r => `${r.discipline} · ${r.category}`;
@@ -100,7 +100,9 @@ function renderSide(races) {
   const done = races.filter(r => (r.status === 'official' || r.status === 'provisional') && hasResults(r));
   const latest = done.sort((a, b) => (b.updatedAt?.seconds || 0) - (a.updatedAt?.seconds || 0))[0];
   if (!latest) { $('#nat-latest').innerHTML = '<p class="none">No results yet.</p>'; return; }
-  const top = sortResults(latest.results).filter(r => !r.status).slice(0, 3);
+  const ranked = sortResults(latest.results).filter(r => !r.status);
+  // team races: the first three teams, not three riders of the winning team
+  const top = (isTeamRace(latest) ? teamRows(ranked).map(r => ({ ...r, name: r.team || r.name, team: r.team ? r.riders.join(', ') : '' })) : ranked).slice(0, 3);
   $('#nat-latest').innerHTML = `<a class="nat-latest" href="#race-${esc(latest.id)}"><b>${esc(raceKey(latest))}</b>${statusChip(latest.status)}
     <ol>${top.map(r => `<li><span class="pos p${r.rank}">${r.rank}</span><span>${esc(r.name)}<small>${esc(r.team || '')}</small></span><span class="mono">${esc(r.rank === 1 ? r.time : r.gap || r.time)}</span></li>`).join('')}</ol></a>`;
 }

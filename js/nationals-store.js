@@ -1,7 +1,7 @@
 // Data layer for the Nationals live page: reads the championship from Veloxo.
 // The results desk works in the Veloxo console (event → Live page): races, results, status, stream, notice.
 // Visitors' browsers ask Veloxo for a small change marker every few seconds and fetch the page only when it changed.
-import { VELOXO } from './veloxo-config.js?v=2026122701';
+import { VELOXO } from './veloxo-config.js?v=2026122702';
 
 export const MODE = VELOXO.SUPABASE_KEY ? 'live' : 'offline';
 
@@ -136,6 +136,17 @@ export function sortResults(input = []) {
 
 // Team time trial, mixed team relay…: the result lists every rider, but the team wins one medal
 export const isTeamRace = race => /\b(team|ttt|relay)\b/i.test(race.discipline || '');
+
+// One row per team and position, with the riders' names together (rows as sorted by sortResults)
+export function teamRows(rows) {
+  const teams = new Map();
+  for (const r of rows) {
+    const key = `${r.rank}|${r.team || r.name}`;
+    if (teams.has(key)) teams.get(key).riders.push(r.name);
+    else teams.set(key, { ...r, riders: [r.name] });
+  }
+  return [...teams.values()];
+}
 
 // Medal tally by state/team from official results (provisional too when asked).
 // Individual races: one medal per rider. Team races: one medal per team and position.
