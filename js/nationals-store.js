@@ -1,7 +1,7 @@
 // Data layer for the Nationals live page: reads the championship from Veloxo.
 // The results desk works in the Veloxo console (event → Live page): races, results, status, stream, notice.
 // Visitors' browsers ask Veloxo for a small change marker every few seconds and fetch the page only when it changed.
-import { VELOXO } from './veloxo-config.js?v=2026122106';
+import { VELOXO } from './veloxo-config.js?v=2026122701';
 
 export const MODE = VELOXO.SUPABASE_KEY ? 'live' : 'offline';
 
@@ -134,13 +134,21 @@ export function sortResults(input = []) {
   return [...ranked, ...rest];
 }
 
-// Medal tally by state/team from official results (provisional too when asked)
+// Team time trial, mixed team relay…: the result lists every rider, but the team wins one medal
+export const isTeamRace = race => /\b(team|ttt|relay)\b/i.test(race.discipline || '');
+
+// Medal tally by state/team from official results (provisional too when asked).
+// Individual races: one medal per rider. Team races: one medal per team and position.
 export function medalTally(races, includeProvisional = false) {
   const tally = new Map();
   for (const race of races) {
     if (!(race.status === 'official' || (includeProvisional && race.status === 'provisional'))) continue;
+    const teamRace = isTeamRace(race), counted = new Set();
     for (const r of race.results || []) {
       if (r.status || ![1, 2, 3].includes(Number(r.rank)) || !r.team) continue;
+      const key = `${Number(r.rank)}|${r.team}`;
+      if (teamRace && counted.has(key)) continue;
+      counted.add(key);
       const t = tally.get(r.team) || { team: r.team, g: 0, s: 0, b: 0 };
       t[['g', 's', 'b'][Number(r.rank) - 1]]++;
       tally.set(r.team, t);
