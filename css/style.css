@@ -707,7 +707,7 @@ a.ev-card:hover h3 { color: var(--accent); }
 .nat-filters label { display: flex; flex-direction: column; gap: 6px; }
 .nat-filters label .mono { font-size: .6rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
 .nat-filters select { min-width: 220px; padding: 11px 36px 11px 14px; border: 1.5px solid var(--line-strong); background: #fff; font: inherit; color: var(--ink); appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%); background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
-.nat-race { background: var(--bg-2); padding: 24px 26px 26px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
+.nat-race { padding: 24px 26px 26px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); }
 .nat-race + .nat-race { margin-top: 12px; }
 .nat-race summary { display: flex; justify-content: space-between; align-items: center; gap: 24px; cursor: pointer; list-style: none; }
 .nat-race summary::-webkit-details-marker { display: none; }
@@ -797,7 +797,15 @@ a.ev-card:hover h3 { color: var(--accent); }
   .nat-tally .num { width: auto; }
   .nat-tally th, .nat-tally td { padding-right: 8px; }
 }
-.ev-card .media img.fit, .story-list img.fit { object-fit: contain; background: #fff; padding: 8px; }
+.nat-race { background: #fff; }
+.nat-photos { columns: auto; display: grid; gap: 16px; }
+.nat-photos button { margin: 0; }
+.nat-photos button::after { opacity: 1; transform: none; }
+.nat-champ { margin-bottom: 16px; }
+.nat-awards { grid-template-columns: repeat(3, 1fr); }
+.nat-awards img { aspect-ratio: 3 / 2; object-fit: cover; }
+@media (max-width: 900px) { .nat-awards { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 620px) { .nat-awards { grid-template-columns: 1fr; } }
 
 /* ---------- admin */
 body.adm { background: var(--bg-2); }

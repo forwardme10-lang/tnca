@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css?v=2026123101">
+<link rel="stylesheet" href="css/style.css?v=2026123102">
 </head>
 <body>
 
@@ -87,28 +87,45 @@
       <div class="index"><b>02</b><span>Final standings</span></div>
       <div class="title"><h2>Overall medal <em>tally.</em></h2><p class="lead">From the official results of all 27 races. A team time trial or relay counts as one medal for the team.</p></div>
     </div>
-    <!-- Overall prize distribution photo goes here -->
+    <div class="gallery-grid nat-photos nat-champ"><button type="button" data-cap="Overall Championship" aria-label="Open photo: The Overall Championship trophy is presented on stage at the 31st National Road Cycling Championships"><img src="images/nationals/overall-championship.jpg" alt="The Overall Championship trophy is presented on stage at the 31st National Road Cycling Championships" loading="lazy" width="1600" height="752"></button></div>
     <ol class="nat-top3" id="nat-top3"></ol>
     <div id="nat-tally"></div>
   </div>
 </section>
 
-<!-- Prize distribution photos (#photos), press release (#press) and news coverage (#coverage) sections go here -->
-
-<section class="section section-2" id="winners">
+<section class="section section-2" id="photos">
   <div class="container">
     <div class="section-head">
-      <div class="index"><b>03</b><span>National champions</span></div>
+      <div class="index"><b>03</b><span>Prize distribution</span></div>
+      <div class="title"><h2>Awards <em>and podium.</em></h2><p class="lead">From the prize distribution in Coimbatore. Choose a photo to see it larger.</p></div>
+    </div>
+    <div class="gallery-grid nat-photos nat-awards">
+      <button type="button" data-cap="Overall Runner-up · Maharashtra" aria-label="Open photo: Maharashtra team with the Overall Runner-up trophy"><img src="images/nationals/overall-runner-up.jpg" alt="Maharashtra team with the Overall Runner-up trophy" loading="lazy" width="1600" height="907"></button>
+      <button type="button" data-cap="Best Men Cyclist" aria-label="Open photo: The Best Men Cyclist award is presented"><img src="images/nationals/best-men-cyclist.jpg" alt="The Best Men Cyclist award is presented" loading="lazy" width="1600" height="1067"></button>
+      <button type="button" data-cap="Best Women Cyclist" aria-label="Open photo: The Best Women Cyclist award is presented"><img src="images/nationals/best-women-cyclist.jpg" alt="The Best Women Cyclist award is presented" loading="lazy" width="1600" height="956"></button>
+      <button type="button" data-cap="Fair Play Award" aria-label="Open photo: The Fair Play Award is presented"><img src="images/nationals/fair-play-award.jpg" alt="The Fair Play Award is presented" loading="lazy" width="1600" height="1067"></button>
+      <button type="button" data-cap="Junior Men road race" aria-label="Open photo: Junior Men road race podium: Hari Prakash Sinwar (Rajasthan), gold, Harish M (Tamil Nadu), silver, Arfat Bashir (Jammu & Kashmir), bronze"><img src="images/nationals/podium-junior-men-road-race.jpg" alt="Junior Men road race podium: Hari Prakash Sinwar (Rajasthan), gold, Harish M (Tamil Nadu), silver, Arfat Bashir (Jammu & Kashmir), bronze" loading="lazy" width="1600" height="1067"></button>
+      <button type="button" data-cap="CFI token of appreciation to TNCA" aria-label="Open photo: The Cycling Federation of India presents a token of appreciation to the Tamil Nadu Cycling Association"><img src="images/nationals/cfi-token-tnca.jpg" alt="The Cycling Federation of India presents a token of appreciation to the Tamil Nadu Cycling Association" loading="lazy" width="1600" height="1067"></button>
+    </div>
+  </div>
+</section>
+
+<!-- Press release (#press) and news coverage (#coverage) sections go here -->
+
+<section class="section" id="winners">
+  <div class="container">
+    <div class="section-head">
+      <div class="index"><b>04</b><span>National champions</span></div>
       <div class="title"><h2>The <em>winners.</em></h2><p class="lead">Choose a race to see its full result.</p></div>
     </div>
     <div class="nat-wins" id="nat-winners"></div>
   </div>
 </section>
 
-<section class="section" id="results">
+<section class="section section-2" id="results">
   <div class="container">
     <div class="section-head">
-      <div class="index"><b>04</b><span>Official results</span></div>
+      <div class="index"><b>05</b><span>Official results</span></div>
       <div class="title"><h2>Full <em>results.</em></h2><p class="lead">All 27 races, in race order. Open a race to see every rider.</p></div>
     </div>
     <div class="nat-filters">
@@ -123,7 +140,7 @@
 <section class="section section-ink" id="about">
   <div class="container">
     <div class="section-head">
-      <div class="index"><b>05</b><span>About the event</span></div>
+      <div class="index"><b>06</b><span>About the event</span></div>
       <div class="title"><h2>The course <em>and hosts.</em></h2><p class="lead">Racing started and finished at G Square Seven Hills on Western Ring Road, Kovaipudur. The Technical Guide's road race circuit was a 14.8 km out-and-back lap.</p></div>
     </div>
     <figure class="ng-route"><img src="images/nationals/route-circuit.jpg" alt="Map of the 14.8 km road race circuit, out from the start / finish to a U-turn at 7.4 km and back, with its elevation profile between 454 and 489 metres" loading="lazy" width="1300" height="746"></figure>
@@ -193,6 +210,14 @@
     </div>
   </div>
 </footer>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer">
+  <img alt="">
+  <button type="button" class="lb-close" aria-label="Close"><svg aria-hidden="true"><use href="#i-close"/></svg></button>
+  <button type="button" class="lb-prev" aria-label="Previous photo"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  <button type="button" class="lb-next" aria-label="Next photo"><svg aria-hidden="true"><use href="#i-arrow"/></svg></button>
+  <span class="lb-count"></span>
+</div>
 
 <script src="js/main.js"></script>
 <script type="module" src="js/nationals.js?v=2026123101"></script>

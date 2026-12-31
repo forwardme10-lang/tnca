@@ -51,6 +51,6 @@ Photos were resized to at most 1600 px wide; the originals are on the old site.
 - `nationals.html` — the 31st National Road Cycling Championship 2026 after the event: highlights, overall medal tally, winners, full results and the course. The highlights are plain text in the page; the tally, winners and results are drawn by `js/nationals.js` (helpers in `js/nationals-store.js`).
 - **Results are a saved copy** in `js/nationals-data.js`, so the page doesn't depend on Veloxo. After a correction in Veloxo (**Show on the club site** must be on), run `node tools/nationals-snapshot.mjs`, check the highlights text still holds, raise the `?v=` numbers in `nationals.html` and `js/nationals.js`, and publish.
 - The tally counts official results only; a team time trial or relay is one medal per team.
-- Comments in `nationals.html` mark where the overall prize distribution photo, the photo gallery, the press release and the news coverage go.
+- Comments in `nationals.html` mark where the press release and the news coverage go. Award photos are in `images/nationals/`.
 - `js/veloxo-config.js` — Veloxo address, **publishable** key (never the service key), club and event code, used by the snapshot tool.
 - **Next championship:** the live version of the page (stream, countdown, automatic updates) is in git at commit `d506ad0`: `nationals.html`, `js/nationals*.js`, `js/stream.js`, `js/veloxo-config.js`, `js/vendor/hls.min.js` and the Nationals part of `css/style.css`.
