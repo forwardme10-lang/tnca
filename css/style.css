@@ -809,6 +809,19 @@ a.ev-card:hover h3 { color: var(--accent); }
 
 .next-card .next-photo { display: block; width: 100%; height: auto; margin-top: 20px; }
 
+.nat-press { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 20px; }
+.nat-press a { display: block; }
+.nat-press img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: top; background: #fff; }
+.nat-press img.wide { object-fit: contain; object-position: center; }
+.nat-press .mono { display: block; margin-top: 14px; font-size: .68rem; color: rgba(255, 255, 255, .65); }
+.nat-press .mono b { color: var(--accent-2); font-weight: 500; }
+.nat-press h3 { margin-top: 8px; font-size: 1.3rem; line-height: 1.2; color: #fff; }
+.nat-press h3:lang(ta) { font-family: var(--sans); font-weight: 600; font-size: 1.05rem; line-height: 1.5; }
+.nat-press p { margin-top: 6px; font-size: .95rem; color: rgba(255, 255, 255, .7); }
+.nat-press a:hover h3 { color: var(--accent-2); }
+@media (max-width: 900px) { .nat-press { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 560px) { .nat-press { grid-template-columns: 1fr; } }
+
 /* ---------- admin */
 body.adm { background: var(--bg-2); }
 .adm .site-header .container { min-height: 70px; }
