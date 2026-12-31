@@ -807,6 +807,8 @@ a.ev-card:hover h3 { color: var(--accent); }
 @media (max-width: 900px) { .nat-awards { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 620px) { .nat-awards { grid-template-columns: 1fr; } }
 
+.next-card .next-photo { display: block; width: 100%; height: auto; margin-top: 20px; }
+
 /* ---------- admin */
 body.adm { background: var(--bg-2); }
 .adm .site-header .container { min-height: 70px; }
