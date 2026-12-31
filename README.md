@@ -18,7 +18,7 @@ The main menu is identical on every page: About ▾, Events ▾, Results, Riders
 
 ## Editing content
 
-- **Next event and countdown:** the `next-card` block in `index.html` and the `timing` block in `events.html`; change the `data-date` attribute on `#countdown`.
+- **Latest event / next event:** the `next-card` block in `index.html` and the `timing` block in `events.html`, now showing the Nationals highlights. For a countdown to a confirmed event, add a `#countdown` block with `data-date` (see commit `d506ad0`). When a track event is added to the calendar, add the Track filter button back.
 - **Calendar:** the `startlist` lists in `index.html` and `events.html`; each row carries a `data-cat` of `road`, `track`, `mtb` or `open` for the filters.
 - **News:** the `story-lead` and `story-list` blocks in `index.html` and `news.html`.
 - **Gallery:** add photos to `images/gallery/` and a matching `<button>` in the `gallery-grid`.
