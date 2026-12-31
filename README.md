@@ -46,16 +46,11 @@ The main menu is identical on every page: About ▾, Events ▾, Results, Riders
 
 Photos were resized to at most 1600 px wide; the originals are on the old site.
 
-## Nationals live page (results from Veloxo)
+## Nationals results page
 
-- `nationals.html` — public page for the current national championship: event header and countdown, live video stream, "racing now / latest results" panel, schedule by day, results for every race with filters (team races are grouped by team, as on the official sheet; every race shows the average speed, and the finish time when it was entered; the average is worked out from the distance entered in Veloxo; the communiqué number shows by the race), medal tally by state (official results only; a team time trial or team relay counts as one medal per team, not one per rider) and event information. It updates by itself, without reloading.
-- **Where the data comes from:** the results desk enters races and results in the **Veloxo console** (console.veloxo.in → the championship → **Live page**): races (discipline, category, distance, day, start time), results typed or pasted from a sheet (Pos, Bib, Name, State / Team, Time; `DNF`, `DNS`, `DSQ`, `OTL`, `LAP`), status *Live*, *Provisional* or *Official*, the stream (*Off / Coming soon / Live / Ended / Replay* and a link), a notice, contacts and the home state. **Show on the club site** must be on, or the page shows only the Technical Guide programme.
-- The page asks Veloxo for a small change marker every 30 seconds (every 60 while the tab is hidden) and loads the full page only when something changed. If Veloxo can't be reached it keeps what it showed, says so, and keeps trying.
-- The championship name, dates and venue in the header come from the Technical Guide (`js/nationals-guide.js`); Veloxo adds races, results, stream, notice, contacts and the home state.
-- **Programme = Technical Guide + Veloxo.** The guide's 27 races are always listed. A race entered in Veloxo replaces the guide race with the same discipline and category (word order, capitals, dashes and the short forms ITT, TTT, RR, U23 / Under-23 don't matter, so "Elite Men" matches "Men Elite") and keeps the guide's day and distance where Veloxo leaves them empty. A Veloxo race that matches none is added. Use the guide's names in Veloxo (Individual time trial, Team time trial, Road race, Criterium, Mixed team relay) so a race isn't listed twice.
-- `admin.html` — now only points the results desk to the Veloxo console.
-- Files: `js/nationals.js` (page), `js/nationals-store.js` (reads Veloxo: `club_live` and `club_live_stamp`), `js/veloxo-config.js` (Veloxo address, public key, club `tnca`, event code), `js/stream.js` (stream links), `js/nationals-guide.js` (Technical Guide programme), `js/vendor/hls.min.js`.
-
-### Settings
-
-`js/veloxo-config.js` needs Veloxo's **publishable** Supabase key (Vercel → the Veloxo web project → Environment variables → `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`). It is public by design: the database only lets it read live pages that are switched on. Never put the service key there. For the next championship, change `EVENT_CODE` to that event's share code. Without a key the page shows the Technical Guide programme with a "live results not connected yet" note.
+- `nationals.html` — the 31st National Road Cycling Championship 2026 after the event: highlights, overall medal tally, winners, full results and the course. The highlights are plain text in the page; the tally, winners and results are drawn by `js/nationals.js` (helpers in `js/nationals-store.js`).
+- **Results are a saved copy** in `js/nationals-data.js`, so the page doesn't depend on Veloxo. After a correction in Veloxo (**Show on the club site** must be on), run `node tools/nationals-snapshot.mjs`, check the highlights text still holds, raise the `?v=` numbers in `nationals.html` and `js/nationals.js`, and publish.
+- The tally counts official results only; a team time trial or relay is one medal per team.
+- Comments in `nationals.html` mark where the overall prize distribution photo, the photo gallery, the press release and the news coverage go.
+- `js/veloxo-config.js` — Veloxo address, **publishable** key (never the service key), club and event code, used by the snapshot tool.
+- **Next championship:** the live version of the page (stream, countdown, automatic updates) is in git at commit `d506ad0`: `nationals.html`, `js/nationals*.js`, `js/stream.js`, `js/veloxo-config.js`, `js/vendor/hls.min.js` and the Nationals part of `css/style.css`.
