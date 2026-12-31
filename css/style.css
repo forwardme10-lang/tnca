@@ -234,7 +234,6 @@ h1 em, h2 em, .display em { font-style: italic; color: var(--accent); font-weigh
 .section-head { display: grid; grid-template-columns: 200px 1fr; gap: 32px; align-items: start; padding-top: 26px; border-top: 3px solid var(--ink); margin-bottom: clamp(40px, 5vw, 60px); }
 .section-ink .section-head { border-top-color: rgba(255, 255, 255, .25); }
 .section-head .index { font-family: var(--mono); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); display: flex; gap: 12px; align-items: center; }
-.section-head .index b { font-family: var(--display); font-size: 1.6rem; font-weight: 800; color: var(--accent); letter-spacing: 0; }
 .section-head .title { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: end; gap: 24px 48px; }
 .section-head .title .lead { max-width: 46ch; justify-self: end; }
 .section-head .title > .filters, .section-head .title > .textlink, .section-head .title > .mono { justify-self: end; align-self: end; margin-bottom: 8px; }
