@@ -756,6 +756,7 @@ a.ev-card:hover h3 { color: var(--accent); }
 .section-2 .nat-empty { background: #fff; }
 .nat-empty.small { padding: 18px; background: var(--bg-2); }
 .nat-info { margin-top: 0; }
+@media (min-width: 521px) { .nat-info.two { grid-template-columns: 1fr 1fr; } }
 .nat-info p { word-break: break-word; }
 @media (max-width: 900px) {
   .nat-race { padding: 20px 16px 22px; }
